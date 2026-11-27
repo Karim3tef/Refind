@@ -1,0 +1,1 @@
+-- The 6 table definitions from Section 6 — Owner: Database
