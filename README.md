@@ -186,4 +186,4 @@ Every rule is enforced in the logic tier. A broken rule raises `ValidationError`
 | 4 | *Member 4* | Frontend 2 | UI kit stylesheet; New post, Edit post, My posts, Review requests, Admin pages; 2-minute demo video |
 | 5 | *Member 5* | Database | Schema and constraints; `Database` class; similar-posts and report queries; seed data; diagrams |
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how the team works together.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how the team works together, [Docs/contracts.md](Docs/contracts.md) for the agreed method names and page data, and [AGENTS.md](AGENTS.md) for the rules AI coding agents follow in this repo.

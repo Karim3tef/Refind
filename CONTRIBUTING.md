@@ -31,8 +31,8 @@ Keep branches small and short-lived, and merge often.
 
 ## 3. Commits
 
-- Write short messages in the imperative: `Add R5 daily request limit`, not `added stuff`.
-- Mention the rule or test when it applies: `Enforce R2 duplicate request check (T2)`.
+- Start with the issue number and write in the imperative: `#12 Add R5 daily request limit`, not `added stuff`.
+- Mention the rule or test when it applies: `#14 Enforce R2 duplicate request check (T2)`.
 - Make one logical change per commit.
 
 ## 4. Pull requests
@@ -54,7 +54,7 @@ Keep branches small and short-lived, and merge often.
 
 ## 5. Agree on contracts first
 
-Before building a feature:
+The contracts live in [Docs/contracts.md](Docs/contracts.md). Before building a feature:
 
 - **Database ↔ Backend:** write down the method names each tier offers, with their inputs and what they return.
 - **Backend ↔ Frontend:** for every page, agree on the data the route passes to its template (for example `posts`, `filters`, `user`).
@@ -85,7 +85,11 @@ All 8 tests must print PASS.
 
 Each member owns their own files so that two people rarely edit the same file. See section 15 of the [project guideline](Docs/Refind_Project_Guideline.pdf) for the full table. If you need to change a file someone else owns, tell them first.
 
-## 9. Never commit
+## 9. Using an AI agent
+
+If you use an AI coding tool (Claude Code, Cursor, Codex, Copilot …), it must follow [AGENTS.md](AGENTS.md). Most tools read that file automatically, and `CLAUDE.md` points Claude Code to it. You own every line the agent writes, so read it, run it and make sure you can explain it at the discussion.
+
+## 10. Never commit
 
 - `.env` or any secret key
 - `data/refind.db`
