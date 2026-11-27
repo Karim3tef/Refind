@@ -1,17 +1,45 @@
-# Secrets
+# ---- Secrets ----
 .env
+*.env
+!.env.example
 
-# Generated data (Section 15)
+# ---- Generated data (never commit) ----
+# SQLite database
 data/refind.db
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# Uploaded photos (keep the folders, ignore the contents)
 data/uploads/*
 !data/uploads/.gitkeep
 static/uploads/*
 !static/uploads/.gitkeep
+
+# Generated CSV reports
 reports/*
 !reports/.gitkeep
 
-# Python
+# ---- Python ----
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
 venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+instance/
+
+# ---- Editors and OS ----
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# ---- Logs ----
+*.log

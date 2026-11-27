@@ -1,1 +1,6 @@
-# Python 3.11+ dependencies (Flask, Pillow) — Owner: Backend 1
+# Refind: Python 3.11+
+# Install with: pip install -r requirements.txt
+# sqlite3, csv and werkzeug.security come with Python / Flask.
+
+Flask>=3.0,<4.0
+Pillow>=10.0
