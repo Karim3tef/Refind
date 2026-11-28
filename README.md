@@ -180,10 +180,10 @@ Every rule is enforced in the logic tier. A broken rule raises `ValidationError`
 
 | # | Name | Role | Responsibilities |
 |---|------|------|------------------|
-| 1 | *Member 1* | Backend 1 (team lead) | Exceptions; User/Post/FoundPost/LostPost models; AuthService, PostService; Flask app, auth and posts routes; rules R8–R11; tests T6–T8; repo owner |
-| 2 | *Member 2* | Backend 2 | Request/Handover models; RequestService, ReportService; requests and admin routes; rules R1–R7; tests T1–T5 |
-| 3 | *Member 3* | Frontend 1 | Base template, `post_card()` macro; Login/Register, Browse, Post page, My requests; `app.js`; README screenshots |
-| 4 | *Member 4* | Frontend 2 | UI kit stylesheet; New post, Edit post, My posts, Review requests, Admin pages; 2-minute demo video |
-| 5 | *Member 5* | Database | Schema and constraints; `Database` class; similar-posts and report queries; seed data; diagrams |
+| 1 | *Karim Atef* | Backend 1 (team lead) | Exceptions; User/Post/FoundPost/LostPost models; AuthService, PostService; Flask app, auth and posts routes; rules R8–R11; tests T6–T8; repo owner |
+| 2 | *Kerolos Sameh* | Backend 2 | Request/Handover models; RequestService, ReportService; requests and admin routes; rules R1–R7; tests T1–T5 |
+| 3 | *Kareem Amr* | Frontend 1 | Base template, `post_card()` macro; Login/Register, Browse, Post page, My requests; `app.js`; README screenshots |
+| 4 | *Kareem Yasser* | Frontend 2 | UI kit stylesheet; New post, Edit post, My posts, Review requests, Admin pages; 2-minute demo video |
+| 5 | *Kerolos Ibrahim* | Database | Schema and constraints; `Database` class; similar-posts and report queries; seed data; diagrams |
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how the team works together, [Docs/contracts.md](Docs/contracts.md) for the agreed method names and page data, and [AGENTS.md](AGENTS.md) for the rules AI coding agents follow in this repo.
