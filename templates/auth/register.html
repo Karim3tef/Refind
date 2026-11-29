@@ -1,1 +1,144 @@
-{# Register form, field errors (R10) — Owner: Frontend 1 #}
+{% extends "base.html" %}
+
+{% block title %}Create account · Refind{% endblock %}
+
+{% macro field_input(name, label, type='text', value='', placeholder='', error=None, hint=None, required=True, autocomplete='') -%}
+  <div>
+    <label class="rf-label" for="id_{{ name }}">
+      {{ label }}{% if required %}<span class="rf-req" aria-hidden="true">*</span>{% endif %}
+    </label>
+    <div class="rf-field{% if error %} rf-field--error{% endif %}">
+      <input
+        id="id_{{ name }}"
+        name="{{ name }}"
+        type="{{ type }}"
+        value="{{ value or '' }}"
+        placeholder="{{ placeholder }}"
+        {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
+        {% if required %}required{% endif %}
+        {% if error %}aria-invalid="true" aria-describedby="err_{{ name }}"{% endif %}
+      >
+    </div>
+    {% if error %}
+      <p class="rf-hint rf-hint--error" id="err_{{ name }}">{{ error }}</p>
+    {% elif hint %}
+      <p class="rf-hint">{{ hint }}</p>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% block content %}
+  {% set login_url = url_for('auth.login') if 'auth.login' in (request.app.view_functions if request.app is defined else {}) else '/login' %}
+  {% set register_url = url_for('auth.register') if 'auth.register' in (request.app.view_functions if request.app is defined else {}) else '/register' %}
+  {% set errs = errors if (errors is defined and errors) else {} %}
+  {% set form_data = form if (form is defined and form) else request.form %}
+
+  <div class="rf-card">
+    <div class="rf-card__head">
+      <div>
+        <h1 class="rf-display rf-h2">Create account</h1>
+        <p class="rf-muted">Join with your student ID to report or claim items.</p>
+      </div>
+
+      <div class="rf-seg" role="group" aria-label="Account mode">
+        <a class="rf-btn rf-btn--sm rf-btn--white" href="{{ login_url }}">Log in</a>
+        <a class="rf-btn rf-btn--sm rf-btn--ink" href="{{ register_url }}" aria-current="page">Register</a>
+      </div>
+    </div>
+
+    {% if errs.get('general') or errs.get('_form') %}
+      <div class="rf-toast rf-toast--error" role="alert">
+        <span class="rf-toast__icon">
+          <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-alert"/></svg>
+        </span>
+        <div>
+          <strong>Unable to create account</strong>
+          <span>{{ errs.get('general') or errs.get('_form') }}</span>
+        </div>
+      </div>
+    {% endif %}
+
+    <form class="rf-form" method="post" action="{{ register_url }}" novalidate>
+      {% if csrf_token is defined %}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% endif %}
+
+      <div class="rf-form-2">
+        {{ field_input(
+          name='full_name',
+          label='Full name',
+          type='text',
+          value=form_data.get('full_name', ''),
+          placeholder='e.g. Kareem Amr',
+          error=errs.get('full_name'),
+          autocomplete='name'
+        ) }}
+
+        {{ field_input(
+          name='student_id',
+          label='Student ID',
+          type='text',
+          value=form_data.get('student_id', ''),
+          placeholder='e.g. 20230145',
+          error=errs.get('student_id')
+        ) }}
+      </div>
+
+      <div class="rf-form-2">
+        {{ field_input(
+          name='email',
+          label='University email',
+          type='email',
+          value=form_data.get('email', ''),
+          placeholder='you@student.edu',
+          error=errs.get('email'),
+          autocomplete='email'
+        ) }}
+
+        {{ field_input(
+          name='phone',
+          label='Phone number',
+          type='tel',
+          value=form_data.get('phone', ''),
+          placeholder='010XXXXXXXX',
+          error=errs.get('phone'),
+          hint='Shared only after a claim is approved (R9).',
+          autocomplete='tel'
+        ) }}
+      </div>
+
+      <div class="rf-form-2">
+        {{ field_input(
+          name='password',
+          label='Password',
+          type='password',
+          value='',
+          placeholder='At least 8 characters',
+          error=errs.get('password'),
+          hint='Use 8 or more characters.',
+          autocomplete='new-password'
+        ) }}
+
+        {{ field_input(
+          name='confirm_password',
+          label='Confirm password',
+          type='password',
+          value='',
+          placeholder='Re-enter password',
+          error=errs.get('confirm_password'),
+          autocomplete='new-password'
+        ) }}
+      </div>
+
+      <button type="submit" class="rf-btn rf-btn--block">
+        Create account
+        <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-check"/></svg>
+      </button>
+
+      <p class="rf-hint">
+        <span>Already have an account?</span>
+        <a class="rf-link" href="{{ login_url }}">Log in instead</a>
+      </p>
+    </form>
+  </div>
+{% endblock %}
