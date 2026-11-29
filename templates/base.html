@@ -1,1 +1,148 @@
-{# Header, navigation, toast area — Owner: Frontend 1 #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Refind{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/refind-ui.css') }}">
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="rf-sr-only" aria-hidden="true">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h3l1.8-2.5h6.4L17 8.5h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4 20.5c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 4h4M6.5 7l.8 12.5h9.4L17.5 7M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4M12 17h.01"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11V8"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><circle cx="16" cy="13.5" r="1.3"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l2 2M14 9l2 2"/></symbol>
+    <symbol id="i-idcard" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 15.5c.6-1.4 1.7-2 3-2s2.4.6 3 2M14 10h4M14 13.5h3"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 12.5H6z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></symbol>
+    <symbol id="i-handshake" viewBox="0 0 24 24"><path d="M3 11.5 7 8l4 2 3-2 7 4.5M7 8l-4 8 4 3 5-4M14 15l3 3M11.5 16.5l2 2"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><path d="M5 20V10M10 20V4M15 20v-7M20 20v-4"/></symbol>
+  </svg>
+
+  <div class="rf rf-stage">
+    <header class="rf-header">
+      <a class="rf-logo" href="{{ url_for('posts.browse') if 'posts.browse' in (request.app.view_functions if request.app is defined else {}) else url_for('home') }}" aria-label="Refind home">
+        <b>Re</b><i>find</i>
+      </a>
+
+      {% if current_user is defined and current_user %}
+        {% set endpoint = request.endpoint or '' %}
+        {% set is_admin = (current_user.is_admin() if current_user.is_admin is callable else current_user.is_admin) %}
+        <nav class="rf-nav" aria-label="Main">
+          <a class="rf-navpill" href="{{ url_for('posts.browse') if 'posts.browse' in (request.app.view_functions if request.app is defined else {}) else '/browse' }}" {% if endpoint == 'posts.browse' %}aria-current="page"{% endif %}>
+            <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-search"/></svg>
+            Browse
+          </a>
+          <a class="rf-navpill" href="{{ url_for('posts.new') if 'posts.new' in (request.app.view_functions if request.app is defined else {}) else '/posts/new' }}" {% if endpoint == 'posts.new' %}aria-current="page"{% endif %}>
+            <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-plus"/></svg>
+            New post
+          </a>
+          <a class="rf-navpill" href="{{ url_for('posts.mine') if 'posts.mine' in (request.app.view_functions if request.app is defined else {}) else '/my/posts' }}" {% if endpoint == 'posts.mine' %}aria-current="page"{% endif %}>
+            My posts
+          </a>
+          <a class="rf-navpill" href="{{ url_for('requests.review') if 'requests.review' in (request.app.view_functions if request.app is defined else {}) else '/my/posts' }}" {% if endpoint == 'requests.review' %}aria-current="page"{% endif %}>
+            Review requests
+          </a>
+          <a class="rf-navpill" href="{{ url_for('requests.mine') if 'requests.mine' in (request.app.view_functions if request.app is defined else {}) else '/my/requests' }}" {% if endpoint == 'requests.mine' %}aria-current="page"{% endif %}>
+            My requests
+          </a>
+          {% if is_admin %}
+            <a class="rf-navpill" href="{{ url_for('admin.dashboard') if 'admin.dashboard' in (request.app.view_functions if request.app is defined else {}) else '/admin' }}" {% if endpoint.startswith('admin.') %}aria-current="page"{% endif %}>
+              Admin
+            </a>
+          {% endif %}
+        </nav>
+
+        <div class="rf-user">
+          <span class="rf-chip-user">
+            <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-user"/></svg>
+            {{ current_user.full_name }}
+          </span>
+          <div>
+            <strong>{{ current_user.full_name }}</strong>
+            <span>{{ 'Admin' if is_admin else 'Student' }} · {{ current_user.student_id }}</span>
+          </div>
+          <form method="post" action="{{ url_for('auth.logout') if 'auth.logout' in (request.app.view_functions if request.app is defined else {}) else '/logout' }}">
+            {% if csrf_token is defined %}
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+            <button type="submit" class="rf-icon-btn rf-icon-btn--light rf-icon-btn--sm" aria-label="Log out">
+              <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-logout"/></svg>
+            </button>
+          </form>
+        </div>
+      {% else %}
+        <div class="rf-user">
+          <a class="rf-btn rf-btn--sm rf-btn--white" href="{{ url_for('auth.login') if 'auth.login' in (request.app.view_functions if request.app is defined else {}) else '/login' }}">Log in</a>
+          <a class="rf-btn rf-btn--sm" href="{{ url_for('auth.register') if 'auth.register' in (request.app.view_functions if request.app is defined else {}) else '/register' }}">Register</a>
+        </div>
+      {% endif %}
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="rf-toast-live is-show" role="status" aria-live="polite">
+          {% for category, message in messages %}
+            {% if category == 'warning' %}
+              <div class="rf-toast rf-toast--warning">
+                <span class="rf-toast__icon">
+                  <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-clock"/></svg>
+                </span>
+                <div>
+                  <strong>Warning</strong>
+                  <span>{{ message }}</span>
+                </div>
+              </div>
+            {% elif category == 'error' %}
+              <div class="rf-toast rf-toast--error">
+                <span class="rf-toast__icon">
+                  <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-alert"/></svg>
+                </span>
+                <div>
+                  <strong>Error</strong>
+                  <span>{{ message }}</span>
+                </div>
+              </div>
+            {% else %}
+              <div class="rf-toast">
+                <span class="rf-toast__icon">
+                  <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-check"/></svg>
+                </span>
+                <div>
+                  <strong>Info</strong>
+                  <span>{{ message }}</span>
+                </div>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <main class="rf-sheet">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>
