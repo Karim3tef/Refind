@@ -1,0 +1,102 @@
+{# ==========================================================
+   Refind form macros. UI kit classes only (rf-*), no inline styles.
+   Needs: the icon sprite pasted once in base.html, and the page
+   wrapped in <div class="rf">.
+
+   Usage:
+   {% from "partials/forms.html" import field, select, secret_box %}
+   ========================================================== #}
+
+
+{# ---------- internal: icon from the sprite ---------- #}
+{% macro _icon(name, size="") %}
+  <svg class="rf-icon{% if size %} {{ size }}{% endif %}" aria-hidden="true"><use href="#i-{{ name }}"/></svg>
+{% endmacro %}
+
+
+{# ---------- field(): input or textarea, error text under it ---------- #}
+{% macro field(name, label, value="", type="text", error=None, required=False,
+               placeholder="", icon=None, hint=None) %}
+  <div>
+    <label class="rf-label" for="{{ name }}">
+      {{ label }}{% if required %} <span class="rf-req">*</span>{% endif %}
+    </label>
+
+    {% if type == "textarea" %}
+      <textarea
+        class="rf-textarea{% if error %} rf-textarea--error{% endif %}"
+        id="{{ name }}" name="{{ name }}" placeholder="{{ placeholder }}"
+        {% if required %}required{% endif %}
+        {% if error %}aria-invalid="true" aria-describedby="{{ name }}-msg"{% endif %}
+      >{{ value or "" }}</textarea>
+    {% else %}
+      <div class="rf-field{% if error %} rf-field--error{% endif %}">
+        {% if icon %}{{ _icon(icon) }}{% endif %}
+        <input
+          id="{{ name }}" name="{{ name }}" type="{{ type }}"
+          value="{{ value or '' }}" placeholder="{{ placeholder }}"
+          {% if required %}required{% endif %}
+          {% if error %}aria-invalid="true" aria-describedby="{{ name }}-msg"{% endif %}
+        >
+      </div>
+    {% endif %}
+
+    {% if error %}
+      <p class="rf-hint rf-hint--error" id="{{ name }}-msg">{{ error }}</p>
+    {% elif hint %}
+      <p class="rf-hint">{{ hint }}</p>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+
+{# ---------- select(): options = ["Wallet", ...] or [(value, label), ...] ---------- #}
+{% macro select(name, label, options, selected="", error=None, required=False,
+                placeholder=None) %}
+  <div>
+    <label class="rf-label" for="{{ name }}">
+      {{ label }}{% if required %} <span class="rf-req">*</span>{% endif %}
+    </label>
+
+    <div class="rf-select{% if error %} rf-field--error{% endif %}">
+      <select id="{{ name }}" name="{{ name }}"
+        {% if required %}required{% endif %}
+        {% if error %}aria-invalid="true" aria-describedby="{{ name }}-msg"{% endif %}>
+        {% if placeholder %}
+          <option value="" disabled {% if not selected %}selected{% endif %}>{{ placeholder }}</option>
+        {% endif %}
+        {% for o in options %}
+          {% if o is string %}{% set val, text = o, o %}{% else %}{% set val, text = o[0], o[1] %}{% endif %}
+          <option value="{{ val }}" {% if val|string == selected|string %}selected{% endif %}>{{ text }}</option>
+        {% endfor %}
+      </select>
+      <svg class="rf-icon rf-icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></svg>
+    </div>
+
+    {% if error %}
+      <p class="rf-hint rf-hint--error" id="{{ name }}-msg">{{ error }}</p>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+
+{# ---------- secret_box(): the private half of a post ---------- #}
+{% macro secret_box(name="hidden_details", value="", error=None,
+                    title="Hidden details · only you see this",
+                    placeholder="Colour, brand, what is inside, a mark only you know",
+                    hint="Write what only the real owner would know. At least 10 characters.") %}
+  <div class="rf-secret">
+    <div class="rf-secret__head">{{ _icon("lock") }} {{ title }}</div>
+    <textarea
+      class="rf-textarea{% if error %} rf-textarea--error{% endif %}"
+      id="{{ name }}" name="{{ name }}" aria-label="{{ title }}"
+      placeholder="{{ placeholder }}"
+      {% if error %}aria-invalid="true" aria-describedby="{{ name }}-msg"{% endif %}
+    >{{ value or "" }}</textarea>
+    {% if error %}
+      <p class="rf-hint rf-hint--error" id="{{ name }}-msg">{{ error }}</p>
+    {% else %}
+      <p>{{ hint }}</p>
+    {% endif %}
+  </div>
+{% endmacro %}
