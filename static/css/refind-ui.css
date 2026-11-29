@@ -1,15 +1,8 @@
-/* Refind UI Kit stylesheet (from Docs/Refind UI Kit.html) — Owner: Frontend 2 */
-/* VOICE  loud campus poster: SocialFi landing energy, but every part is a working Refind screen
-   IDEA   a lost-and-found notice board printed in two inks: cobalt sheet, lime highlighter, white pinned cards
-   PICTURE hero with giant expanded type, floating frosted post cards (blurred wallet, lost keys), lime squiggles, a spinning sticker
-   COLOUR cobalt #1f3fe6 ground, white cards, lime #c8f31d accent, coral #ff5a3c for Lost and errors, ink #0b1033
-   TYPE   Archivo 900 at 125% width for display, Archivo 400-700 for UI
-   LAYOUT hero band on blue, then one big white sheet holding the kit; sections in a 2-col grid, wide ones span; 1 col under 760px */
-
 /* ==========================================================================
-   refind-ui.css  v1  (everything above the "Showcase only" line)
+   Refind UI Kit stylesheet  v1  — Owner: Frontend 2
+   Source: Docs/Refind UI Kit.html (everything above the "Showcase only" line)
    Wrap the app in <div class="rf rf-stage">, load Archivo from Google Fonts,
-   paste the SVG sprite once, and compose the rf-* classes.
+   paste the SVG icon sprite once, and compose the rf-* classes.
    ========================================================================== */
 
 /* ---------- Tokens ---------- */
@@ -171,6 +164,9 @@
 .rf-select>.rf-icon{position:absolute;right:14px;pointer-events:none;color:var(--ink-3)}
 .rf-textarea{width:100%;min-height:104px;border-radius:var(--r-md);background:#fff;border:2px solid var(--line);padding:12px 16px;font:500 16px/1.45 var(--font);color:var(--ink);resize:vertical;outline:0}
 .rf-textarea:focus{border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-tint)}
+/* Added for FE2-02: error state for textareas (same look as .rf-field--error) */
+.rf-textarea--error{border-color:var(--coral)}
+.rf-textarea--error:focus{border-color:var(--coral);box-shadow:0 0 0 4px var(--coral-tint)}
 .rf-hint{display:flex;justify-content:space-between;gap:10px;margin:7px 0 0;font-size:12.5px;color:var(--ink-3)}
 .rf-hint--error{color:#c2321a;font-weight:600}
 .rf-hint--ok{color:#4b6400;font-weight:600}
