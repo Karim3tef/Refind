@@ -2,8 +2,7 @@
 
 What each tier offers the one above it. Agree on a change here **before** coding it, and update this file in the same pull request.
 
-> **Status: DRAFT.** Class and method names come from the guideline (sections 7 and 9). Parameters, the Database methods and the template variables are proposals: Database + Backend and Backend + Frontend confirm them, then tick them off.
-
+> **Status: FINAL.** Reviewed in BE2-01 (issue #3). Class and method names come from the guideline (sections 7 and 9). Any change needs a pull request that updates this file and is approved by the tiers it touches.
 ---
 
 ## 1. Data tier → Logic tier: `data/database.py`
@@ -62,23 +61,24 @@ Routes call **only** these methods. Every method raises `ValidationError` (or `P
 
 ### Services
 
-| Service | Method (parameters proposed) | Rules | Owner |
-|---------|------------------------------|-------|-------|
-| `AuthService` | `register(full_name, email, student_id, phone, password)` | R10 | Backend 1 |
-| | `login(email, password)` → `User` | | |
-| `PostService` | `create_post(user_id, type, form, photo_file)` → `(post, similar_posts)` | R8, R11 | Backend 1 |
-| | `search(viewer_id, type, filters)` → list of public dicts | R9 | |
-| | `get_post_for_viewer(post_id, viewer_id)` → public or owner dict | R9 | |
-| | `similar_posts(post_id)` → list of public dicts | | |
-| | `update_post(post_id, user_id, form)` | R8, ownership | |
-| | `delete_post(post_id, user_id)` | ownership | |
-| | `expire_old()` | 90 days | |
-| `RequestService` | `send_request(post_id, sender_id, details, photo_file)` | R1, R2, R4, R5 | Backend 2 |
-| | `review_request(request_id, poster_id, approve, note, place, meet_time)` | R3, R6 | |
-| | `confirm_handover(handover_id, user_id)` | R7 | |
-| | `cancel_request(request_id, sender_id)` | ownership | |
-| `ReportService` | `recovery_summary()` → list of rows | | Backend 2 |
-| | `export_csv(report_name)` → file path | R9 | |
+
+| Service | Method | Returns | Rules | Owner |
+|---------|--------|---------|-------|-------|
+| `AuthService` | `register(full_name, email, student_id, phone, password)` | new `User` | R10 | Backend 1 |
+| | `login(email, password)` | `User` | | |
+| `PostService` | `create_post(user_id, type, form, photo_file)` | `(post, similar_posts)` | R8, R11 | Backend 1 |
+| | `search(viewer_id, type, filters)` | list of public dicts | R9 | |
+| | `get_post_for_viewer(post_id, viewer_id)` | public or owner dict | R9 | |
+| | `similar_posts(post_id)` | list of public dicts (max 5) | | |
+| | `update_post(post_id, user_id, form)` | updated owner dict | R8, ownership | |
+| | `delete_post(post_id, user_id)` | nothing | ownership | |
+| | `expire_old()` | number of posts expired | 90 days | |
+| `RequestService` | `send_request(post_id, sender_id, details, photo_file)` | new request id | R1, R2, R4, R5 | Backend 2 |
+| | `review_request(request_id, poster_id, approve, note, place, meet_time)` | updated request (and handover id if approved) | R3, R6 | |
+| | `confirm_handover(handover_id, user_id)` | `True` if both sides confirmed, else `False` | R7 | |
+| | `cancel_request(request_id, sender_id)` | nothing | ownership | |
+| `ReportService` | `recovery_summary()` | list of rows | | Backend 2 |
+| | `export_csv(report_name)` | file path | R9 | |
 
 ### Check order in `send_request()` (guideline 7.4)
 
@@ -112,13 +112,22 @@ Every template also receives `current_user` (or `None`) and the flashed messages
 | `GET /admin/reports/recovery.csv` | CSV download | — | Backend 2 |
 | `GET /admin/reports/posts.csv` | CSV download | — | Backend 2 |
 
-### Shared macros (`templates/partials/macros.html`)
+### Shared macros
+
+**`templates/partials/macros.html`** (Frontend 1)
 
 | Macro | Input | Owner |
 |-------|-------|-------|
 | `post_card(post)` | a public dict | Frontend 1 |
 | `status_chip(status)` | a post or request status string | Frontend 1 |
 
+**`templates/partials/forms.html`** (Frontend 2)
+
+| Macro | Input | Owner |
+|-------|-------|-------|
+| `field(name, label, value, error)` | input name, label text, kept value, error text shown under the field | Frontend 2 |
+| `select(name, label, options, selected, error)` | list of options (categories or locations), selected id, error text | Frontend 2 |
+| `secret_box(name, label, value, error)` | the hidden-details box, with the privacy hint | Frontend 2 |
 ### Flash categories
 
 `info` → Info toast · `warning` → Warning toast · `error` → Error toast

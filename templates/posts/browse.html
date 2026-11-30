@@ -1,1 +1,188 @@
-{# Found/Lost switch, search + filters, grid of public cards — Owner: Frontend 1 #}
+{% extends "base.html" %}
+{% from "partials/macros.html" import post_card %}
+
+{% block title %}Browse posts · Refind{% endblock %}
+
+{% block content %}
+  {% set browse_url = '/browse' %}
+  {% set new_post_url = '/posts/new' %}
+
+  {% set active_type = type if (type is defined and type in ['found', 'lost']) else request.args.get('type', 'found') %}
+  {% if active_type not in ['found', 'lost'] %}
+    {% set active_type = 'found' %}
+  {% endif %}
+
+  {% set f = filters if (filters is defined and filters) else {} %}
+  {% set current_keyword = f.get('keyword', request.args.get('keyword', '')) %}
+  {% set current_cat = (f.get('category_id', request.args.get('category_id', '')) | string) %}
+  {% set current_loc = (f.get('location_id', request.args.get('location_id', '')) | string) %}
+  {% set current_date = (f.get('date_range', request.args.get('date_range', '')) | string) %}
+
+  {% set default_categories = ['Wallet', 'Phone', 'Keys', 'ID card', 'Bag', 'Electronics', 'Books', 'Other'] %}
+  {% set default_locations = ['Library', 'Cafeteria', 'Building A', 'Building B', 'Lab 3', 'Main gate', 'Mosque', 'Sports hall'] %}
+  {% set cat_list = categories if (categories is defined and categories) else default_categories %}
+  {% set loc_list = locations if (locations is defined and locations) else default_locations %}
+
+  {# Sample data until FE1-07 wires real posts from PostService.search() #}
+  {% if posts is defined %}
+    {% set display_posts = posts %}
+  {% else %}
+    {% set sample_posts = [
+      {
+        'id': 1,
+        'type': 'found',
+        'title': 'Black leather wallet',
+        'area': 'Library',
+        'date': 'Nov 24',
+        'category': 'Wallet',
+        'status': 'open',
+        'blurred_photo_url': ''
+      },
+      {
+        'id': 2,
+        'type': 'found',
+        'title': 'Phone in dark case',
+        'area': 'Lab 3',
+        'date': 'Nov 22',
+        'category': 'Phone',
+        'status': 'open',
+        'blurred_photo_url': ''
+      },
+      {
+        'id': 3,
+        'type': 'found',
+        'title': 'Student ID card',
+        'area': 'Main gate',
+        'date': 'Nov 20',
+        'category': 'ID card',
+        'status': 'open',
+        'blurred_photo_url': ''
+      },
+      {
+        'id': 4,
+        'type': 'lost',
+        'title': 'Car keys with blue tag',
+        'area': 'Cafeteria',
+        'date': 'Nov 23',
+        'category': 'Keys',
+        'status': 'open'
+      },
+      {
+        'id': 5,
+        'type': 'lost',
+        'title': 'Red backpack with laptop charger',
+        'area': 'Building A',
+        'date': 'Nov 21',
+        'category': 'Bag',
+        'status': 'open'
+      }
+    ] %}
+
+    {% set display_posts = [] %}
+    {% set kw = current_keyword | lower | trim %}
+    {% for item in sample_posts %}
+      {% set match_type = (item.type == active_type) %}
+      {% set match_kw = (kw == '' or kw in (item.title | lower) or kw in (item.area | lower)) %}
+      {% set match_cat = (current_cat == '' or current_cat == item.category) %}
+      {% set match_loc = (current_loc == '' or current_loc == item.area) %}
+      {% if match_type and match_kw and match_cat and match_loc %}
+        {% set _ = display_posts.append(item) %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+
+  <div class="rf-form">
+    <div class="rf-card__head">
+      <h1 class="rf-display rf-h2">Browse posts</h1>
+
+      <form class="rf-seg" method="get" action="{{ browse_url }}" role="group" aria-label="Post type">
+        <button type="submit" name="type" value="found" aria-pressed="{{ 'true' if active_type == 'found' else 'false' }}" data-type="found">
+          <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-check"/></svg>
+          Found
+        </button>
+        <button type="submit" name="type" value="lost" aria-pressed="{{ 'true' if active_type == 'lost' else 'false' }}" data-type="lost">
+          <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-search"/></svg>
+          Lost
+        </button>
+      </form>
+    </div>
+
+    <form class="rf-filters" method="get" action="{{ browse_url }}">
+      <input type="hidden" name="type" value="{{ active_type }}">
+
+      <div>
+        <label class="rf-label" for="q">Search</label>
+        <div class="rf-field">
+          <svg class="rf-icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="q" name="keyword" type="search" value="{{ current_keyword }}" placeholder="Try: black wallet, AirPods…">
+        </div>
+      </div>
+
+      <div>
+        <label class="rf-label" for="fcat">Category</label>
+        <div class="rf-select">
+          <select id="fcat" name="category_id">
+            <option value="">All categories</option>
+            {% for cat in cat_list %}
+              {% set cat_val = (cat.id | string) if cat is mapping else cat %}
+              {% set cat_label = cat.name if cat is mapping else cat %}
+              <option value="{{ cat_val }}" {% if current_cat == cat_val %}selected{% endif %}>{{ cat_label }}</option>
+            {% endfor %}
+          </select>
+          <svg class="rf-icon rf-icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></svg>
+        </div>
+      </div>
+
+      <div>
+        <label class="rf-label" for="floc">Location</label>
+        <div class="rf-select">
+          <select id="floc" name="location_id">
+            <option value="">All places</option>
+            {% for loc in loc_list %}
+              {% set loc_val = (loc.id | string) if loc is mapping else loc %}
+              {% set loc_label = loc.name if loc is mapping else loc %}
+              <option value="{{ loc_val }}" {% if current_loc == loc_val %}selected{% endif %}>{{ loc_label }}</option>
+            {% endfor %}
+          </select>
+          <svg class="rf-icon rf-icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></svg>
+        </div>
+      </div>
+
+      <div>
+        <label class="rf-label" for="fdate">Date</label>
+        <div class="rf-select">
+          <select id="fdate" name="date_range">
+            <option value="">Any time</option>
+            <option value="7" {% if current_date == '7' %}selected{% endif %}>Last 7 days</option>
+            <option value="14" {% if current_date == '14' %}selected{% endif %}>Last 14 days</option>
+            <option value="30" {% if current_date == '30' %}selected{% endif %}>Last 30 days</option>
+            <option value="90" {% if current_date == '90' %}selected{% endif %}>Last 90 days</option>
+          </select>
+          <svg class="rf-icon rf-icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></svg>
+        </div>
+      </div>
+
+      <button type="submit" class="rf-btn rf-btn--blue">
+        <svg class="rf-icon" aria-hidden="true"><use href="#i-search"/></svg>
+        Search
+      </button>
+    </form>
+
+    {% if display_posts %}
+      <div class="rf-post-grid">
+        {% for post in display_posts %}
+          {{ post_card(post) }}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="rf-empty">
+        <span class="rf-icon-btn rf-icon-btn--lime">
+          <svg class="rf-icon" aria-hidden="true"><use href="#i-search"/></svg>
+        </span>
+        <strong>No {{ active_type }} posts match</strong>
+        <p>Nothing matches these filters yet. Try clearing your filters or post what you {{ 'found' if active_type == 'found' else 'lost' }}.</p>
+        <a class="rf-btn rf-btn--sm" href="{{ new_post_url }}">Post {{ active_type }} item</a>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}
