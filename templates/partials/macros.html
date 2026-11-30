@@ -1,1 +1,75 @@
-{# Jinja macros: post_card(), status_chip() — Owner: Frontend 1 #}
+{% macro status_chip(status) -%}
+  {% set labels = {
+    'open': 'Open',
+    'matched': 'Matched',
+    'resolved': 'Resolved',
+    'expired': 'Expired',
+    'removed': 'Removed',
+    'pending': 'Pending',
+    'approved': 'Approved',
+    'rejected': 'Rejected',
+    'cancelled': 'Cancelled'
+  } -%}
+  <span class="rf-status" data-s="{{ status }}">{{ labels.get(status, status | capitalize) }}</span>
+{%- endmacro %}
+
+
+{% macro post_card(post) -%}
+  {% set is_found = (post.type == 'found') -%}
+  {% set cat_icons = {
+    'Wallet': 'wallet',
+    'Phone': 'phone',
+    'Keys': 'key',
+    'ID card': 'idcard',
+    'Bag': 'bag'
+  } -%}
+  {% set icon_name = cat_icons.get(post.category, 'search') -%}
+  {% set photo_src = post.blurred_photo_url -%}
+  {% set post_url = '/posts/' ~ post.id -%}
+
+  <article class="rf-post{% if not is_found %} rf-post--lost{% endif %}{% if post.status and post.status != 'open' %} is-closed{% endif %}">
+    <div class="rf-post__media">
+      {% if is_found %}
+        {% if photo_src %}
+          <img class="rf-photo rf-photo--blur" src="{{ photo_src }}" alt="{{ post.title }}">
+        {% else %}
+          <svg class="rf-icon" aria-hidden="true"><use href="#i-{{ icon_name }}"/></svg>
+        {% endif %}
+        <span class="rf-type rf-type--found">
+          <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-check"/></svg>
+          Found
+        </span>
+      {% else %}
+        <svg class="rf-icon" aria-hidden="true"><use href="#i-{{ icon_name }}"/></svg>
+        <span class="rf-type rf-type--lost">
+          <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-search"/></svg>
+          Lost
+        </span>
+      {% endif %}
+      <span class="rf-post__lock">
+        <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-lock"/></svg>
+        Details hidden
+      </span>
+    </div>
+
+    <div class="rf-post__body">
+      <h3 class="rf-post__title">{{ post.title }}</h3>
+      <div class="rf-post__meta">
+        <span>
+          <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-pin"/></svg>
+          {{ post.area }}
+        </span>
+        <span>
+          <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-calendar"/></svg>
+          {{ post.date }}
+        </span>
+      </div>
+      <div class="rf-post__foot">
+        <span class="rf-cat">{{ post.category }}</span>
+        <a class="rf-btn rf-btn--sm{% if not is_found %} rf-btn--blue{% endif %}" href="{{ post_url }}">
+          {{ 'This is mine' if is_found else 'I found it' }}
+        </a>
+      </div>
+    </div>
+  </article>
+{%- endmacro %}
