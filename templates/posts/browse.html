@@ -4,8 +4,8 @@
 {% block title %}Browse posts · Refind{% endblock %}
 
 {% block content %}
-  {% set browse_url = url_for('posts.browse') if 'posts.browse' in (request.app.view_functions if request.app is defined else {}) else '/browse' %}
-  {% set new_post_url = url_for('posts.new') if 'posts.new' in (request.app.view_functions if request.app is defined else {}) else '/posts/new' %}
+  {% set browse_url = '/browse' %}
+  {% set new_post_url = '/posts/new' %}
 
   {% set active_type = type if (type is defined and type in ['found', 'lost']) else request.args.get('type', 'found') %}
   {% if active_type not in ['found', 'lost'] %}
