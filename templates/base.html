@@ -40,7 +40,7 @@
 
   <div class="rf rf-stage">
     <header class="rf-header">
-      <a class="rf-logo" href="{{ url_for('posts.browse') if 'posts.browse' in (request.app.view_functions if request.app is defined else {}) else url_for('home') }}" aria-label="Refind home">
+      <a class="rf-logo" href="/browse" aria-label="Refind home">
         <b>Re</b><i>find</i>
       </a>
 
@@ -48,40 +48,36 @@
         {% set endpoint = request.endpoint or '' %}
         {% set is_admin = (current_user.is_admin() if current_user.is_admin is callable else current_user.is_admin) %}
         <nav class="rf-nav" aria-label="Main">
-          <a class="rf-navpill" href="{{ url_for('posts.browse') if 'posts.browse' in (request.app.view_functions if request.app is defined else {}) else '/browse' }}" {% if endpoint == 'posts.browse' %}aria-current="page"{% endif %}>
+          <a class="rf-navpill" href="/browse" {% if endpoint == 'posts.browse' %}aria-current="page"{% endif %}>
             <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-search"/></svg>
             Browse
           </a>
-          <a class="rf-navpill" href="{{ url_for('posts.new') if 'posts.new' in (request.app.view_functions if request.app is defined else {}) else '/posts/new' }}" {% if endpoint == 'posts.new' %}aria-current="page"{% endif %}>
+          <a class="rf-navpill" href="/posts/new" {% if endpoint == 'posts.new' %}aria-current="page"{% endif %}>
             <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-plus"/></svg>
             New post
           </a>
-          <a class="rf-navpill" href="{{ url_for('posts.mine') if 'posts.mine' in (request.app.view_functions if request.app is defined else {}) else '/my/posts' }}" {% if endpoint == 'posts.mine' %}aria-current="page"{% endif %}>
+          <a class="rf-navpill" href="/my/posts" {% if endpoint == 'posts.mine' %}aria-current="page"{% endif %}>
             My posts
           </a>
-          <a class="rf-navpill" href="{{ url_for('requests.review') if 'requests.review' in (request.app.view_functions if request.app is defined else {}) else '/my/posts' }}" {% if endpoint == 'requests.review' %}aria-current="page"{% endif %}>
+          <a class="rf-navpill" href="/my/posts" {% if endpoint == 'requests.review' %}aria-current="page"{% endif %}>
             Review requests
           </a>
-          <a class="rf-navpill" href="{{ url_for('requests.mine') if 'requests.mine' in (request.app.view_functions if request.app is defined else {}) else '/my/requests' }}" {% if endpoint == 'requests.mine' %}aria-current="page"{% endif %}>
+          <a class="rf-navpill" href="/my/requests" {% if endpoint == 'requests.mine' %}aria-current="page"{% endif %}>
             My requests
           </a>
           {% if is_admin %}
-            <a class="rf-navpill" href="{{ url_for('admin.dashboard') if 'admin.dashboard' in (request.app.view_functions if request.app is defined else {}) else '/admin' }}" {% if endpoint.startswith('admin.') %}aria-current="page"{% endif %}>
+            <a class="rf-navpill" href="/admin" {% if endpoint.startswith('admin.') %}aria-current="page"{% endif %}>
               Admin
             </a>
           {% endif %}
         </nav>
 
         <div class="rf-user">
-          <span class="rf-chip-user">
-            <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-user"/></svg>
-            {{ current_user.full_name }}
-          </span>
           <div>
             <strong>{{ current_user.full_name }}</strong>
             <span>{{ 'Admin' if is_admin else 'Student' }} · {{ current_user.student_id }}</span>
           </div>
-          <form method="post" action="{{ url_for('auth.logout') if 'auth.logout' in (request.app.view_functions if request.app is defined else {}) else '/logout' }}">
+          <form method="post" action="/logout">
             {% if csrf_token is defined %}
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             {% endif %}
@@ -92,8 +88,8 @@
         </div>
       {% else %}
         <div class="rf-user">
-          <a class="rf-btn rf-btn--sm rf-btn--white" href="{{ url_for('auth.login') if 'auth.login' in (request.app.view_functions if request.app is defined else {}) else '/login' }}">Log in</a>
-          <a class="rf-btn rf-btn--sm" href="{{ url_for('auth.register') if 'auth.register' in (request.app.view_functions if request.app is defined else {}) else '/register' }}">Register</a>
+          <a class="rf-btn rf-btn--sm rf-btn--white" href="/login">Log in</a>
+          <a class="rf-btn rf-btn--sm" href="/register">Register</a>
         </div>
       {% endif %}
     </header>

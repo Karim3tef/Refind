@@ -24,8 +24,8 @@
     'Bag': 'bag'
   } -%}
   {% set icon_name = cat_icons.get(post.category, 'search') -%}
-  {% set photo_src = post.blurred_photo_url or post.photo_url -%}
-  {% set post_url = url_for('posts.detail', post_id=post.id) if 'posts.detail' in (request.app.view_functions if request.app is defined else {}) else '/posts/' ~ post.id -%}
+  {% set photo_src = post.blurred_photo_url -%}
+  {% set post_url = '/posts/' ~ post.id -%}
 
   <article class="rf-post{% if not is_found %} rf-post--lost{% endif %}{% if post.status and post.status != 'open' %} is-closed{% endif %}">
     <div class="rf-post__media">
