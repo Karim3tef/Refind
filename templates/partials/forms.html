@@ -15,7 +15,7 @@
 
 
 {# ---------- field(): input or textarea, error text under it ---------- #}
-{% macro field(name, label, value="", type="text", error=None, required=False,
+{% macro field(name, label, value="", error=None, type="text", required=False,
                placeholder="", icon=None, hint=None) %}
   <div>
     <label class="rf-label" for="{{ name }}">
@@ -50,7 +50,7 @@
 {% endmacro %}
 
 
-{# ---------- select(): options = ["Wallet", ...] or [(value, label), ...] ---------- #}
+{# ---------- select(): options = ["Wallet", ...], [(val, label), ...], or [{"id": 1, "name": "Wallet"}, ...] ---------- #}
 {% macro select(name, label, options, selected="", error=None, required=False,
                 placeholder=None) %}
   <div>
@@ -66,7 +66,13 @@
           <option value="" disabled {% if not selected %}selected{% endif %}>{{ placeholder }}</option>
         {% endif %}
         {% for o in options %}
-          {% if o is string %}{% set val, text = o, o %}{% else %}{% set val, text = o[0], o[1] %}{% endif %}
+          {% if o is mapping %}
+            {% set val, text = o.id, o.name %}
+          {% elif o is string %}
+            {% set val, text = o, o %}
+          {% else %}
+            {% set val, text = o[0], o[1] %}
+          {% endif %}
           <option value="{{ val }}" {% if val|string == selected|string %}selected{% endif %}>{{ text }}</option>
         {% endfor %}
       </select>
@@ -81,15 +87,15 @@
 
 
 {# ---------- secret_box(): the private half of a post ---------- #}
-{% macro secret_box(name="hidden_details", value="", error=None,
-                    title="Hidden details · only you see this",
+{% macro secret_box(name="hidden_details", label="Hidden details · only you see this",
+                    value="", error=None,
                     placeholder="Colour, brand, what is inside, a mark only you know",
                     hint="Write what only the real owner would know. At least 10 characters.") %}
   <div class="rf-secret">
-    <div class="rf-secret__head">{{ _icon("lock") }} {{ title }}</div>
+    <label class="rf-secret__head" for="{{ name }}">{{ _icon("lock") }} {{ label }}</label>
     <textarea
       class="rf-textarea{% if error %} rf-textarea--error{% endif %}"
-      id="{{ name }}" name="{{ name }}" aria-label="{{ title }}"
+      id="{{ name }}" name="{{ name }}"
       placeholder="{{ placeholder }}"
       {% if error %}aria-invalid="true" aria-describedby="{{ name }}-msg"{% endif %}
     >{{ value or "" }}</textarea>
