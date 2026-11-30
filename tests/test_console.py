@@ -9,8 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from logic.exceptions import ValidationError
-from logic.models import FoundPost, LostPost, Post, User
-
+from logic.models import FoundPost, LostPost, Post, Request, User
 # Fixed here, so the tests don't depend on anyone's .env
 os.environ["UNIVERSITY_EMAIL_DOMAIN"] = "uni.edu.eg"
 
@@ -144,6 +143,14 @@ def test_public_dict_is_safe() -> None:
     assert found.request_label() == "This is mine"
     assert lost.request_label() == "I found it"
 
+# ---- Requests (BE2-02) ----
+
+def test_request_details() -> None:
+    message = "Describe the item in more detail (colour + a unique mark)"
+    expect_error(message, Request(post_id=1, sender_id=2, details="black").validate)
+    expect_error(message, Request(post_id=1, sender_id=2, details=None).validate)
+    Request(post_id=1, sender_id=2, details="Black leather wallet, small K scratch").validate()
+
 
 # ---- Run the tests ----
 
@@ -155,6 +162,7 @@ TESTS = [
     ("T6 Wrong event dates are rejected (R8)", test_event_date),
     ("days_open() counts from the creation day", test_days_open),
     ("Public data has no private fields (R9)", test_public_dict_is_safe),
+    ("T4 Too-short request is rejected (R4)", test_request_details),
 ]
 
 
