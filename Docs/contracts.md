@@ -66,6 +66,7 @@ Routes call **only** these methods. Every method raises `ValidationError` (or `P
 |---------|--------|---------|-------|-------|
 | `AuthService` | `register(full_name, email, student_id, phone, password)` | new `User` | R10 | Backend 1 |
 | | `login(email, password)` | `User` | | |
+| | `get_current_user(user_id)` | `User`, or `None` if deleted or banned | | |
 | `PostService` | `create_post(user_id, type, form, photo_file)` | `(post, similar_posts)` | R8, R11 | Backend 1 |
 | | `search(viewer_id, type, filters)` | list of public dicts | R9 | |
 | | `get_post_for_viewer(post_id, viewer_id)` | public or owner dict | R9 | |
