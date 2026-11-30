@@ -1,7 +1,7 @@
-## User, Post (abstract), FoundPost, LostPost - Backend 1 | Request, Handover - Backend 2
+# User, Post (abstract), FoundPost, LostPost - Backend 1 | Request, Handover - Backend 2
 from typing import Optional
 
-from logic.exceptions import ValidationError
+from logic.exceptions import PermissionDeniedError, ValidationError
 
 
 class Request:
@@ -40,18 +40,38 @@ class Request:
         """Mark the request as rejected with a note."""
         self.status = "rejected"
         self.note = note
-        
+
+
 class Handover:
     """The meeting where the item is handed over. Both sides must confirm."""
 
-    def __init__(self, request_id, finder_id, owner_id):
+    def __init__(
+        self,
+        request_id: int,
+        place: str,
+        meet_time: str,
+        id: Optional[int] = None,
+        poster_ok: bool = False,
+        sender_ok: bool = False,
+    ) -> None:
+        self.id = id
         self.request_id = request_id
-        self.finder_id = finder_id
-        self.owner_id = owner_id
-        self.confirmed_by = set()
+        self.place = place
+        self.meet_time = meet_time
+        self.poster_ok = poster_ok
+        self.sender_ok = sender_ok
 
-    def confirm(self, user_id):
-        self.confirmed_by.add(user_id)
+    def confirm(self, user_id: int, poster_id: int, sender_id: int) -> None:
+        """R7: mark the poster's or the sender's side as confirmed."""
+        if user_id == poster_id:
+            self.poster_ok = True
+        elif user_id == sender_id:
+            self.sender_ok = True
+        else:
+            raise PermissionDeniedError(
+                "Only the poster or the sender can confirm this handover"
+            )
 
-    def is_complete(self):
-        return self.finder_id in self.confirmed_by and self.owner_id in self.confirmed_by
+    def is_complete(self) -> bool:
+        """Return True when both sides have confirmed."""
+        return self.poster_ok and self.sender_ok
