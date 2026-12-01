@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import post_card %}
+
+{% block title %}Refind — Campus Lost & Found{% endblock %}
+
+{% block content %}
+  {% set recent_posts = posts if (posts is defined and posts) else [] %}
+
+  <div class="rf-form">
+    <section class="rf-card">
+      <div class="rf-card__head">
+        <span class="rf-type rf-type--found">
+          <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-check"/></svg>
+          Campus Lost &amp; Found
+        </span>
+        <span class="rf-muted">University student network</span>
+      </div>
+
+      <h1 class="rf-display rf-h1">Lost it? Refind it here.</h1>
+      <p class="rf-muted">
+        Report found items or post what you lost on campus. Sensitive details and photos stay hidden until ownership is verified.
+      </p>
+
+      <div class="rf-card__head">
+        <a class="rf-btn" href="/browse">
+          <svg class="rf-icon" aria-hidden="true"><use href="#i-search"/></svg>
+          Browse items
+        </a>
+        <a class="rf-btn rf-btn--blue" href="/posts/new">
+          Post an item
+        </a>
+        {% if current_user is not defined or not current_user %}
+          <a class="rf-btn rf-btn--outline" href="/register">Create account</a>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="rf-card">
+      <div class="rf-card__head">
+        <h2 class="rf-display rf-h3">How Refind works</h2>
+        <span class="rf-muted">3 simple steps</span>
+      </div>
+
+      <div class="rf-post-grid">
+        <article class="rf-card">
+          <span class="rf-icon-btn rf-icon-btn--lime">
+            <svg class="rf-icon" aria-hidden="true"><use href="#i-camera"/></svg>
+          </span>
+          <h3 class="rf-display rf-h3">1. Post what you found or lost</h3>
+          <p class="rf-muted">
+            Share the item title, campus area, and date. Private identifying marks stay locked from public view.
+          </p>
+        </article>
+
+        <article class="rf-card">
+          <span class="rf-icon-btn">
+            <svg class="rf-icon" aria-hidden="true"><use href="#i-lock"/></svg>
+          </span>
+          <h3 class="rf-display rf-h3">2. Verify ownership safely</h3>
+          <p class="rf-muted">
+            Requesters describe a unique mark or colour only the real owner knows before contact is approved.
+          </p>
+        </article>
+
+        <article class="rf-card">
+          <span class="rf-icon-btn rf-icon-btn--lime">
+            <svg class="rf-icon" aria-hidden="true"><use href="#i-check"/></svg>
+          </span>
+          <h3 class="rf-display rf-h3">3. Meet &amp; confirm handover</h3>
+          <p class="rf-muted">
+            Coordinate a campus pickup spot and both sides confirm the handover to close the post.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    {% if recent_posts %}
+      <section class="rf-form">
+        <div class="rf-card__head">
+          <h2 class="rf-display rf-h3">Latest campus posts</h2>
+          <a class="rf-btn rf-btn--sm rf-btn--outline" href="/browse">View all</a>
+        </div>
+
+        <div class="rf-post-grid">
+          {% for post in recent_posts[:3] %}
+            {{ post_card(post) }}
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+  </div>
+{% endblock %}
