@@ -1,92 +1,194 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import post_card %}
 
-{% block title %}Refind — Campus Lost & Found{% endblock %}
+{% block title %}Refind — Lost it? Refind it.{% endblock %}
 
 {% block content %}
-  {% set recent_posts = posts if (posts is defined and posts) else [] %}
+  {% set sample_preview = [
+    {'id': 1, 'type': 'found', 'title': 'Brown leather wallet', 'area': 'Building B', 'date': '20 min ago', 'category': 'Wallet', 'status': 'open', 'blurred_photo_url': ''},
+    {'id': 2, 'type': 'lost', 'title': 'White earbuds case', 'area': 'Library, 2nd floor', 'date': '1 h ago', 'category': 'Electronics', 'status': 'open'},
+    {'id': 3, 'type': 'found', 'title': 'Keys with a red keychain', 'area': 'Lab 3', 'date': '2 h ago', 'category': 'Keys', 'status': 'open', 'blurred_photo_url': ''},
+    {'id': 4, 'type': 'found', 'title': 'Student ID card', 'area': 'Cafeteria', 'date': 'Today', 'category': 'ID card', 'status': 'open', 'blurred_photo_url': ''},
+    {'id': 5, 'type': 'lost', 'title': 'Black backpack', 'area': 'Lecture hall 4', 'date': 'Yesterday', 'category': 'Bag', 'status': 'open'},
+    {'id': 6, 'type': 'lost', 'title': 'Phone in a blue case', 'area': 'Main gate', 'date': 'Yesterday', 'category': 'Phone', 'status': 'open'}
+  ] %}
+  {% set campus_posts = posts if (posts is defined and posts) else sample_preview %}
 
-  <div class="rf-form">
-    <section class="rf-card">
-      <div class="rf-card__head">
-        <span class="rf-type rf-type--found">
-          <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-check"/></svg>
-          Campus Lost &amp; Found
-        </span>
-        <span class="rf-muted">University student network</span>
-      </div>
+  <div class="rf-lp">
+    <section class="rf-lp-hero">
+      <div class="rf-lp-hero__inner">
+        <h1 class="rf-lp-title">
+          <span>LOST IT?</span>
+          <b>REFIND IT.</b>
+        </h1>
+        <p class="rf-lp-sub">
+          The lost &amp; found for your campus. Find what you lost, return what you found.
+        </p>
 
-      <h1 class="rf-display rf-h1">Lost it? Refind it here.</h1>
-      <p class="rf-muted">
-        Report found items or post what you lost on campus. Sensitive details and photos stay hidden until ownership is verified.
-      </p>
-
-      <div class="rf-card__head">
-        <a class="rf-btn" href="/browse">
+        <form class="rf-lp-search" method="get" action="/browse">
           <svg class="rf-icon" aria-hidden="true"><use href="#i-search"/></svg>
-          Browse items
-        </a>
-        <a class="rf-btn rf-btn--blue" href="/posts/new">
-          Post an item
-        </a>
-        {% if current_user is not defined or not current_user %}
-          <a class="rf-btn rf-btn--outline" href="/register">Create account</a>
-        {% endif %}
+          <input type="search" name="keyword" placeholder="Wallet, keys, AirPods, ID card..." aria-label="Search lost or found items">
+          <button type="submit" class="rf-btn rf-btn--blue rf-btn--sm">Search</button>
+        </form>
+
+        <div class="rf-lp-actions">
+          <a class="rf-lp-pill rf-lp-pill--lost" href="/posts/new?type=lost">
+            <span class="rf-lp-pill__dot">!</span>
+            I lost something
+          </a>
+          <a class="rf-lp-pill rf-lp-pill--found" href="/posts/new?type=found">
+            <span class="rf-lp-pill__dot">
+              <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-check"/></svg>
+            </span>
+            I found something
+          </a>
+        </div>
       </div>
     </section>
 
-    <section class="rf-card">
-      <div class="rf-card__head">
-        <h2 class="rf-display rf-h3">How Refind works</h2>
-        <span class="rf-muted">3 simple steps</span>
-      </div>
-
-      <div class="rf-post-grid">
-        <article class="rf-card">
-          <span class="rf-icon-btn rf-icon-btn--lime">
-            <svg class="rf-icon" aria-hidden="true"><use href="#i-camera"/></svg>
-          </span>
-          <h3 class="rf-display rf-h3">1. Post what you found or lost</h3>
-          <p class="rf-muted">
-            Share the item title, campus area, and date. Private identifying marks stay locked from public view.
-          </p>
-        </article>
-
-        <article class="rf-card">
-          <span class="rf-icon-btn">
-            <svg class="rf-icon" aria-hidden="true"><use href="#i-lock"/></svg>
-          </span>
-          <h3 class="rf-display rf-h3">2. Verify ownership safely</h3>
-          <p class="rf-muted">
-            Requesters describe a unique mark or colour only the real owner knows before contact is approved.
-          </p>
-        </article>
-
-        <article class="rf-card">
-          <span class="rf-icon-btn rf-icon-btn--lime">
-            <svg class="rf-icon" aria-hidden="true"><use href="#i-check"/></svg>
-          </span>
-          <h3 class="rf-display rf-h3">3. Meet &amp; confirm handover</h3>
-          <p class="rf-muted">
-            Coordinate a campus pickup spot and both sides confirm the handover to close the post.
-          </p>
-        </article>
-      </div>
-    </section>
-
-    {% if recent_posts %}
-      <section class="rf-form">
-        <div class="rf-card__head">
-          <h2 class="rf-display rf-h3">Latest campus posts</h2>
-          <a class="rf-btn rf-btn--sm rf-btn--outline" href="/browse">View all</a>
+    <div class="rf-lp-body">
+      <section class="rf-lp-campus">
+        <div class="rf-lp-campus__top">
+          <h2 class="rf-display rf-h2">RIGHT NOW ON CAMPUS</h2>
+          <div class="rf-seg" role="group" aria-label="Filter by type" data-lp-type>
+            <button type="button" aria-pressed="true" data-filter-type="all">All</button>
+            <button type="button" aria-pressed="false" data-filter-type="found">Found</button>
+            <button type="button" aria-pressed="false" data-filter-type="lost">Lost</button>
+          </div>
         </div>
 
-        <div class="rf-post-grid">
-          {% for post in recent_posts[:3] %}
-            {{ post_card(post) }}
+        <div class="rf-lp-cats" role="group" aria-label="Filter by category" data-lp-cat>
+          <button type="button" class="is-active" data-filter-cat="all">All</button>
+          <button type="button" data-filter-cat="Wallet">Wallets</button>
+          <button type="button" data-filter-cat="Phone,Electronics">Phones &amp; tech</button>
+          <button type="button" data-filter-cat="Keys">Keys</button>
+          <button type="button" data-filter-cat="ID card">ID cards</button>
+          <button type="button" data-filter-cat="Bag">Bags</button>
+        </div>
+
+        <div class="rf-post-grid" data-lp-grid>
+          {% for post in campus_posts[:8] %}
+            <div class="rf-lp-item" data-type="{{ post.type }}" data-cat="{{ post.category }}">
+              {{ post_card(post) }}
+            </div>
           {% endfor %}
         </div>
+
+        <div class="rf-lp-more">
+          <a class="rf-lp-darkbtn" href="/browse">
+            See all items
+            <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-arrow"/></svg>
+          </a>
+        </div>
       </section>
-    {% endif %}
+
+      <section class="rf-lp-steps" id="how-it-works">
+        <h2 class="rf-lp-sec-title">BACK IN YOUR HANDS<br>IN THREE STEPS</h2>
+
+        <div class="rf-lp-steps__grid">
+          <article class="rf-lp-step rf-lp-step--blue">
+            <span class="rf-lp-step__num">01</span>
+            <h3>POST IT</h3>
+            <p>Snap a photo, pick where it happened. Takes under a minute.</p>
+          </article>
+
+          <article class="rf-lp-step rf-lp-step--white">
+            <span class="rf-lp-step__num">02</span>
+            <h3>PROVE IT</h3>
+            <p>Only the real owner knows the details. No guessing, no fake claims.</p>
+          </article>
+
+          <article class="rf-lp-step rf-lp-step--lime">
+            <span class="rf-lp-step__num">03</span>
+            <h3>GET IT BACK</h3>
+            <p>Meet at a public spot on campus and pick it up.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="rf-lp-privacy">
+        <div class="rf-lp-privacy__copy">
+          <h2>YOUR STUFF.<br><span>YOUR PRIVACY.</span></h2>
+        </div>
+
+        <div class="rf-lp-privacy__cards">
+          <div class="rf-lp-pcard">
+            <svg class="rf-icon" aria-hidden="true"><use href="#i-camera"/></svg>
+            <span>Photos stay blurred</span>
+          </div>
+          <div class="rf-lp-pcard">
+            <svg class="rf-icon" aria-hidden="true"><use href="#i-lock"/></svg>
+            <span>No names or numbers in public</span>
+          </div>
+          <div class="rf-lp-pcard">
+            <svg class="rf-icon" aria-hidden="true"><use href="#i-check"/></svg>
+            <span>Students only, verified email</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="rf-lp-cta">
+        <h2>LOST SOMETHING<br>TODAY?</h2>
+        <p>Post it now. Someone may have already found it.</p>
+        <div class="rf-lp-cta__btns">
+          <a class="rf-btn" href="/posts/new?type=lost">Post a lost item</a>
+          <a class="rf-lp-ghostbtn" href="/posts/new?type=found">Post a found item</a>
+        </div>
+      </section>
+
+      <footer class="rf-lp-footer">
+        <a class="rf-logo rf-lp-footer__logo" href="/">
+          <b>Re</b><i>find</i>
+        </a>
+
+        <nav class="rf-lp-footer__links" aria-label="Footer">
+          <a href="/browse">Browse</a>
+          <a href="#how-it-works">How it works</a>
+          <a href="/browse">Help</a>
+          <a href="https://github.com" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+
+        <span class="rf-muted">© 2026 Refind</span>
+      </footer>
+    </div>
   </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    (function () {
+      const typeGroup = document.querySelector('[data-lp-type]');
+      const catGroup = document.querySelector('[data-lp-cat]');
+      const items = document.querySelectorAll('[data-lp-grid] .rf-lp-item');
+      if (!typeGroup || !catGroup || !items.length) return;
+
+      let activeType = 'all';
+      let activeCat = 'all';
+
+      function applyFilters() {
+        const cats = activeCat === 'all' ? null : activeCat.split(',');
+        items.forEach((el) => {
+          const okType = activeType === 'all' || el.dataset.type === activeType;
+          const okCat = !cats || cats.includes(el.dataset.cat);
+          el.hidden = !(okType && okCat);
+        });
+      }
+
+      typeGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-filter-type]');
+        if (!btn) return;
+        activeType = btn.dataset.filterType;
+        typeGroup.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        applyFilters();
+      });
+
+      catGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-filter-cat]');
+        if (!btn) return;
+        activeCat = btn.dataset.filterCat;
+        catGroup.querySelectorAll('button').forEach((b) => b.classList.toggle('is-active', b === btn));
+        applyFilters();
+      });
+    })();
+  </script>
 {% endblock %}
