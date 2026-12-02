@@ -263,6 +263,8 @@ class Handover:
     def __init__(
         self,
         request_id: int,
+        poster_id: int,
+        sender_id: int,
         place: str,
         meet_time: str,
         id: Optional[int] = None,
@@ -271,16 +273,18 @@ class Handover:
     ) -> None:
         self.id = id
         self.request_id = request_id
+        self.poster_id = poster_id
+        self.sender_id = sender_id
         self.place = place
         self.meet_time = meet_time
         self.poster_ok = poster_ok
         self.sender_ok = sender_ok
 
-    def confirm(self, user_id: int, poster_id: int, sender_id: int) -> None:
+    def confirm(self, user_id: int) -> None:
         """R7: mark the poster's or the sender's side as confirmed."""
-        if user_id == poster_id:
+        if user_id == self.poster_id:
             self.poster_ok = True
-        elif user_id == sender_id:
+        elif user_id == self.sender_id:
             self.sender_ok = True
         else:
             raise PermissionDeniedError(
@@ -289,4 +293,4 @@ class Handover:
 
     def is_complete(self) -> bool:
         """Return True when both sides have confirmed."""
-        return self.poster_ok and self.sender_ok
+        return bool(self.poster_ok and self.sender_ok)
