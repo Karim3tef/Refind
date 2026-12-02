@@ -9,7 +9,8 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from logic.exceptions import ValidationError
-from logic.models import FoundPost, Handover, LostPost, Post, Request, User# Fixed here, so the tests don't depend on anyone's .env
+from logic.models import FoundPost, Handover, LostPost, Post, Request, User
+# Fixed here, so the tests don't depend on anyone's .env
 os.environ["UNIVERSITY_EMAIL_DOMAIN"] = "uni.edu.eg"
 
 SECRET_TEXT = "Red stripe inside, small K scratch"
@@ -162,7 +163,9 @@ def test_handover_confirm() -> None:
         "Only the poster or the sender can confirm this handover",
         handover.confirm,
         99,
-    )# ---- Run the tests ----
+    )
+    
+# ---- Run the tests ----
 
 TESTS = [
     ("Only university emails are valid (R10)", test_user_email),
