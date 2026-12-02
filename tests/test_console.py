@@ -9,8 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from logic.exceptions import ValidationError
-from logic.models import FoundPost, LostPost, Post, Request, User
-# Fixed here, so the tests don't depend on anyone's .env
+from logic.models import FoundPost, Handover, LostPost, Post, Request, User# Fixed here, so the tests don't depend on anyone's .env
 os.environ["UNIVERSITY_EMAIL_DOMAIN"] = "uni.edu.eg"
 
 SECRET_TEXT = "Red stripe inside, small K scratch"
@@ -152,7 +151,18 @@ def test_request_details() -> None:
     Request(post_id=1, sender_id=2, details="Black leather wallet, small K scratch").validate()
 
 
-# ---- Run the tests ----
+def test_handover_confirm() -> None:
+    handover = Handover(request_id=1, poster_id=10, sender_id=20, place="Library", meet_time="2026-12-05 10:00")
+    assert handover.is_complete() is False
+    handover.confirm(10)
+    assert handover.is_complete() is False
+    handover.confirm(20)
+    assert handover.is_complete() is True
+    expect_error(
+        "Only the poster or the sender can confirm this handover",
+        handover.confirm,
+        99,
+    )# ---- Run the tests ----
 
 TESTS = [
     ("Only university emails are valid (R10)", test_user_email),
@@ -163,6 +173,7 @@ TESTS = [
     ("days_open() counts from the creation day", test_days_open),
     ("Public data has no private fields (R9)", test_public_dict_is_safe),
     ("T4 Too-short request is rejected (R4)", test_request_details),
+    ("Handover needs both sides to confirm (R7)", test_handover_confirm),
 ]
 
 
