@@ -68,3 +68,17 @@ CREATE TABLE handovers (
     completed_at TEXT
 );
 ---------------------------------------------------------------------------------------------
+INSERT INTO categories (category_name) VALUES
+('Wallet'), ('Phone'), ('Keys'), ('ID card'),
+('Bag'), ('Electronics'), ('Books'), ('Other');
+
+INSERT INTO locations (location_name, building) VALUES
+('Library', 'Library'),
+('Cafeteria', 'Cafeteria'),
+('Building A', 'Building A'),
+('Building B', 'Building B'),
+('Lab 3', 'Lab 3'),
+('Main gate', 'Main gate'),
+('Mosque', 'Mosque'),
+('Sports hall', 'Sports hall');
+-----------------------------------------------------------------------
