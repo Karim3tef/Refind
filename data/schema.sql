@@ -81,4 +81,4 @@ INSERT INTO locations (location_name, building) VALUES
 ('Main gate', 'Main gate'),
 ('Mosque', 'Mosque'),
 ('Sports hall', 'Sports hall');
------------------------------------------------------------------------
+-------------------
