@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import status_chip %}
 
-{% block title %}{{ post.title }} — Refind{% endblock %}
+{% block title %}{{ post.title }} · Refind{% endblock %}
 
 {% block content %}
   {% set is_found = (post.type == 'found') %}
@@ -10,53 +10,46 @@
     'Phone': 'phone',
     'Keys': 'key',
     'ID card': 'idcard',
-    'Bag': 'bag'
+    'Bag': 'bag',
+    'Electronics': 'phone',
+    'Books': 'bag',
+    'Other': 'search'
   } %}
   {% set icon_name = cat_icons.get(post.category, 'search') %}
-  {% set is_open = (post.status == 'open') %}
+  {% set request_label = 'This is mine' if is_found else 'I found it' %}
 
   <div class="rf-form">
-    <div>
+    <div class="rf-card__head">
       <a class="rf-btn rf-btn--sm rf-btn--outline" href="/browse?type={{ post.type }}">
-        Back to {{ 'found' if is_found else 'lost' }} items
+        <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-search"/></svg>
+        Back to browse
       </a>
+      {{ status_chip(post.status) }}
     </div>
 
-    {# Large public card #}
-    <article class="rf-post{% if not is_found %} rf-post--lost{% endif %}{% if not is_open %} is-closed{% endif %}">
+    <article class="rf-post{% if not is_found %} rf-post--lost{% endif %}{% if post.status != 'open' %} is-closed{% endif %}">
       <div class="rf-post__media">
-        {% if is_found %}
-          {% if post.blurred_photo_url %}
-            <img class="rf-photo rf-photo--blur" src="{{ post.blurred_photo_url }}" alt="{{ post.title }}">
-          {% else %}
-            <svg class="rf-icon" aria-hidden="true"><use href="#i-{{ icon_name }}"/></svg>
-          {% endif %}
-          <span class="rf-type rf-type--found">
-            <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-check"/></svg>
-            Found
-          </span>
+        {% if is_found and post.blurred_photo_url %}
+          <img class="rf-photo rf-photo--blur" src="{{ post.blurred_photo_url }}" alt="{{ post.title }}">
         {% else %}
           <svg class="rf-icon" aria-hidden="true"><use href="#i-{{ icon_name }}"/></svg>
-          <span class="rf-type rf-type--lost">
-            <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-search"/></svg>
-            Lost
-          </span>
         {% endif %}
+
+        <span class="rf-type rf-type--{{ 'found' if is_found else 'lost' }}">
+          <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-{{ 'check' if is_found else 'search' }}"/></svg>
+          {{ 'Found' if is_found else 'Lost' }}
+        </span>
 
         <span class="rf-post__lock">
           <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-lock"/></svg>
-          Details hidden until matched
+          Details hidden
         </span>
       </div>
 
       <div class="rf-post__body">
-        <div class="rf-card__head">
-          <h1 class="rf-display rf-h2">{{ post.title }}</h1>
-          {{ status_chip(post.status) }}
-        </div>
+        <h1 class="rf-post__title">{{ post.title }}</h1>
 
         <div class="rf-post__meta">
-          <span class="rf-cat">{{ post.category }}</span>
           <span>
             <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-pin"/></svg>
             {{ post.area }}
@@ -68,62 +61,78 @@
         </div>
 
         {% if post.public_note %}
-          <p>{{ post.public_note }}</p>
+          <p class="rf-muted">{{ post.public_note }}</p>
         {% endif %}
+
+        <div class="rf-post__foot">
+          <span class="rf-cat">
+            <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-{{ icon_name }}"/></svg>
+            {{ post.category }}
+          </span>
+        </div>
       </div>
     </article>
 
-    {# Request form card #}
     <section class="rf-card">
       <div class="rf-card__head">
-        <h2 class="rf-card__title">{{ request_label }}</h2>
+        <h2 class="rf-display rf-h3">{{ request_label }}</h2>
+        <span class="rf-muted">R4 · Include colour and one unique mark</span>
       </div>
 
-      {% if already_requested %}
+      {% if already_requested is defined and already_requested %}
         <div class="rf-empty">
+          <span class="rf-icon-btn rf-icon-btn--lime">
+            <svg class="rf-icon" aria-hidden="true"><use href="#i-check"/></svg>
+          </span>
           <strong>Request already sent</strong>
-          <p>You already sent a request for this post. Check its status in My requests.</p>
-          <a class="rf-btn rf-btn--sm rf-btn--blue" href="/my/requests">View my requests</a>
+          <p>You already have an active request on this post. Track its status in My requests.</p>
+          <a class="rf-btn rf-btn--sm" href="/my/requests">View my requests</a>
         </div>
-      {% elif not is_open %}
+      {% elif post.status != 'open' %}
         <div class="rf-empty">
-          <strong>This post is no longer open</strong>
-          <p>Requests are closed because this item is {{ post.status }}.</p>
+          <span class="rf-icon-btn">
+            <svg class="rf-icon" aria-hidden="true"><use href="#i-lock"/></svg>
+          </span>
+          <strong>This post is {{ post.status }}</strong>
+          <p>New requests can only be sent while a post is open.</p>
+          <a class="rf-btn rf-btn--sm rf-btn--outline" href="/browse?type={{ post.type }}">Browse open posts</a>
         </div>
       {% else %}
-        <form class="rf-form" method="post" action="/posts/{{ post.id }}/request"{% if not is_found %} enctype="multipart/form-data"{% endif %}>
+        <form class="rf-form" method="post" action="/posts/{{ post.id }}/request" enctype="multipart/form-data">
           {% if csrf_token is defined %}
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           {% endif %}
 
           <div>
             <label class="rf-label" for="details">
-              Identifying details <span class="rf-req">*</span>
+              Describe what you {{ 'lost' if is_found else 'found' }}
+              <span class="rf-req">*</span>
             </label>
             <textarea
               class="rf-textarea"
               id="details"
               name="details"
+              rows="4"
+              minlength="20"
               required
-              placeholder="Colour, brand, scratches, sticker, lock screen, or what is inside..."
-            ></textarea>
+              data-count
+              placeholder="Mention the colour, brand, and a mark only the real owner would know (at least 20 characters)."></textarea>
             <p class="rf-hint">
-              <span>Describe the item in more detail (colour + a unique mark) so the poster can verify it.</span>
+              <span>Colour + a unique mark (minimum 20 characters)</span>
+              <span class="rf-num" data-counter>0 / 20</span>
             </p>
           </div>
 
           {% if not is_found %}
             <div>
-              <label class="rf-label" for="photo">
-                Private photo (optional)
-              </label>
+              <label class="rf-label" for="photo">Private photo (optional)</label>
               <label class="rf-drop" for="photo">
-                <span class="rf-icon-btn">
+                <span class="rf-icon-btn rf-icon-btn--lime">
                   <svg class="rf-icon" aria-hidden="true"><use href="#i-camera"/></svg>
                 </span>
                 <strong>Attach a photo of the found item</strong>
-                <span>JPG or PNG under 5 MB · visible only to the poster</span>
-                <input class="rf-sr-only" id="photo" name="photo" type="file" accept="image/jpeg,image/png">
+                <span>JPG or PNG under 5 MB · visible only to the post owner</span>
+                <input id="photo" name="photo" type="file" accept="image/jpeg,image/png" hidden>
               </label>
             </div>
           {% endif %}
