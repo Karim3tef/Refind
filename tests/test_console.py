@@ -323,6 +323,7 @@ class FakeRequestDatabase:
     def __init__(self) -> None:
         self.posts = []
         self.requests = []
+        self.handovers = []
 
     def add_post(self, user_id: int, status: str = "open") -> int:
         post = {"id": len(self.posts) + 1, "user_id": user_id, "status": status}
@@ -362,6 +363,38 @@ class FakeRequestDatabase:
         }
         self.requests.append(request)
         return request["id"]
+
+    # ---- Review (BE2-05) ----
+
+    def get_request(self, request_id: int) -> dict | None:
+        for request in self.requests:
+            if request["id"] == request_id:
+                return request
+        return None
+
+    def list_requests_for_post(self, post_id: int) -> list[dict]:
+        found = []
+        for request in self.requests:
+            if request["post_id"] == post_id:
+                found.append(request)
+        return found
+
+    def set_request_status(self, request_id: int, status: str, owner_note: str) -> None:
+        request = self.get_request(request_id)
+        request["status"] = status
+        request["owner_note"] = owner_note
+
+    def reject_other_pending(self, post_id: int, approved_request_id: int) -> None:
+        for request in self.list_requests_for_post(post_id):
+            if request["id"] != approved_request_id and request["status"] == "pending":
+                request["status"] = "rejected"
+
+    def set_post_status(self, post_id: int, status: str) -> None:
+        self.get_post(post_id)["status"] = status
+
+    def create_handover(self, request_id: int, place: str, meet_time: str) -> int:
+        self.handovers.append({"request_id": request_id, "place": place, "meet_time": meet_time})
+        return len(self.handovers)
 
 
 REQUEST_DETAILS = "Black leather wallet, small K scratch on the back"
@@ -442,6 +475,86 @@ def test_nothing_saved_when_a_rule_fails() -> None:
     )
     assert db.requests == [], "a request that broke a rule was saved"
 
+
+
+# ---- Review requests (BE2-05) ----
+
+MEET_TIME = "2026-12-06 10:00"
+
+
+def test_second_approval() -> None:
+    db = FakeRequestDatabase()
+    service = RequestService(db)
+    post_id = db.add_post(user_id=1)
+    request_b = service.send_request(post_id, 2, REQUEST_DETAILS)
+    request_c = service.send_request(post_id, 3, REQUEST_DETAILS)
+
+    result = service.review_request(request_b, 1, True, "", "Library", MEET_TIME)
+    assert result["status"] == "approved"
+    assert len(db.handovers) == 1, "approving didn't create a handover"
+    assert db.get_post(post_id)["status"] == "matched"
+    assert db.get_request(request_c)["status"] == "rejected", "the other request stayed pending"
+
+    expect_error(
+        "This post already has an approved request",
+        service.review_request,
+        request_c,
+        1,
+        True,
+        "",
+        "Library",
+        MEET_TIME,
+    )
+    assert len(db.handovers) == 1, "a second handover was created"
+
+
+def test_only_poster_reviews() -> None:
+    db = FakeRequestDatabase()
+    service = RequestService(db)
+    post_id = db.add_post(user_id=1)
+    request_id = service.send_request(post_id, 2, REQUEST_DETAILS)
+
+    # The sender and a third user can't review either
+    for user_id in [2, 3]:
+        expect_error(
+            "Only the poster can review this request",
+            service.review_request,
+            request_id,
+            user_id,
+            True,
+            "",
+            "Library",
+            MEET_TIME,
+        )
+    assert db.get_request(request_id)["status"] == "pending"
+    assert db.handovers == []
+
+
+def test_reject_stores_note() -> None:
+    db = FakeRequestDatabase()
+    service = RequestService(db)
+    post_id = db.add_post(user_id=1)
+    request_id = service.send_request(post_id, 2, REQUEST_DETAILS)
+
+    service.review_request(request_id, 1, False, "The wallet has no scratch")
+    assert db.get_request(request_id)["status"] == "rejected"
+    assert db.get_request(request_id)["owner_note"] == "The wallet has no scratch"
+    assert db.get_post(post_id)["status"] == "open", "a rejection changed the post"
+    assert db.handovers == []
+
+
+def test_approve_needs_place_and_time() -> None:
+    db = FakeRequestDatabase()
+    service = RequestService(db)
+    post_id = db.add_post(user_id=1)
+    request_id = service.send_request(post_id, 2, REQUEST_DETAILS)
+
+    message = "Enter a meeting place and time"
+    expect_error(message, service.review_request, request_id, 1, True, "", "", MEET_TIME)
+    expect_error(message, service.review_request, request_id, 1, True, "", "Library", " ")
+    assert db.get_request(request_id)["status"] == "pending"
+    assert db.get_post(post_id)["status"] == "open"
+    assert db.handovers == []
 
 
 # ---- Create post (BE1-05) ----
@@ -677,6 +790,10 @@ TESTS = [
     ("T2 Duplicate request is rejected (R2)", test_duplicate_request),
     ("T5 4th request in a day is rejected (R5)", test_fourth_request_in_a_day),
     ("Nothing is saved when a send_request rule fails", test_nothing_saved_when_a_rule_fails),
+    ("T3 Second approval is rejected (R3)", test_second_approval),
+    ("Only the poster can review a request (R6)", test_only_poster_reviews),
+    ("Reject stores the note", test_reject_stores_note),
+    ("Approve needs a place and a time", test_approve_needs_place_and_time),
     ("Handover needs both sides to confirm (R7)", test_handover_confirm),
     ("Wrong New post forms are rejected (R8)", test_create_post_form),
     ("4th open lost post is rejected (R11)", test_lost_post_limit),
@@ -705,4 +822,5 @@ def run_tests() -> int:
 if __name__ == "__main__":
     if run_tests() > 0:
         sys.exit(1)
+
 
