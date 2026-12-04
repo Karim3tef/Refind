@@ -4,13 +4,19 @@
 
 import os
 import sys
+import tempfile
 from collections.abc import Callable
 from datetime import date, datetime, timedelta, timezone
+from io import BytesIO
 from typing import Any
+
+from PIL import Image
+from werkzeug.datastructures import FileStorage
 
 from logic.exceptions import ValidationError
 from logic.auth_service import AuthService
 from logic.models import FoundPost, Handover, LostPost, Post, Request, User
+from logic.post_service import MAX_PHOTO_BYTES, PostService
 
 # Fixed here, so the tests don't depend on anyone's .env
 os.environ["UNIVERSITY_EMAIL_DOMAIN"] = "uni.edu.eg"
@@ -303,7 +309,221 @@ def test_handover_confirm() -> None:
         handover.confirm,
         99,
     )
-    
+
+
+# ---- Create post (BE1-05) ----
+
+class FakePostDatabase:
+    """Keeps posts in a list, with the method names from Docs/contracts.md.
+
+    Only until the real Database is ready (DB-05).
+    """
+
+    def __init__(self) -> None:
+        self.posts = []
+
+    def list_categories(self) -> list[dict]:
+        return [{"id": 1, "name": "Wallet"}, {"id": 2, "name": "Phone"}]
+
+    def list_locations(self) -> list[dict]:
+        return [{"id": 1, "name": "Library", "building": "Main"}]
+
+    def create_post(self, **post: Any) -> int:
+        post["id"] = len(self.posts) + 1
+        post["status"] = "open"
+        post["created_at"] = "2026-01-01 10:00:00"
+        self.posts.append(post)
+        return post["id"]
+
+    def get_post(self, post_id: int) -> dict | None:
+        for post in self.posts:
+            if post["id"] == post_id:
+                return post
+        return None
+
+    def count_open_lost_posts(self, user_id: int) -> int:
+        count = 0
+        for post in self.posts:
+            is_open_lost = post["type"] == "lost" and post["status"] == "open"
+            if post["user_id"] == user_id and is_open_lost:
+                count = count + 1
+        return count
+
+    def similar_posts(self, post_id: int) -> list[dict]:
+        # The date and status conditions are the real query's job (DB-05)
+        new_post = self.get_post(post_id)
+        matches = []
+        for post in self.posts:
+            same_category = post["category_id"] == new_post["category_id"]
+            if post["type"] != new_post["type"] and same_category:
+                matches.append(post)
+        return matches[:5]
+
+
+def make_post_form(**changes: str) -> dict:
+    """Return a valid New post form with some fields changed."""
+    form = {
+        "category_id": "1",
+        "location_id": "1",
+        "title": "Black wallet",
+        "public_note": "Lost near the entrance",
+        "hidden_details": SECRET_TEXT,
+        "event_date": days_ago(1),
+    }
+    form.update(changes)
+    return form
+
+
+def make_photo(image_format: str = "JPEG", **save_options: Any) -> FileStorage:
+    """Return an uploaded photo: half black, half white."""
+    image = Image.new("RGB", (1200, 800), "white")
+    image.paste("black", (0, 0, 600, 800))
+    stream = BytesIO()
+    image.save(stream, image_format, **save_options)
+    stream.seek(0)
+    return FileStorage(stream=stream, filename="my wallet.jpg")
+
+
+def make_post_service(folder: str) -> PostService:
+    """Return a PostService that saves its photos in a temporary folder."""
+    os.makedirs(os.path.join(folder, "data/uploads"))
+    os.makedirs(os.path.join(folder, "static/uploads"))
+    return PostService(FakePostDatabase(), folder)
+
+
+def list_saved_photos(folder: str) -> list[str]:
+    """Return every photo name saved in the temporary folder."""
+    clear_photos = os.listdir(os.path.join(folder, "data/uploads"))
+    blurred_photos = os.listdir(os.path.join(folder, "static/uploads"))
+    return clear_photos + blurred_photos
+
+
+def test_create_post_form() -> None:
+    service = PostService(FakePostDatabase())
+    expect_error("Choose found or lost", service.create_post, 1, "stolen", make_post_form())
+    wrong_fields = [
+        ({"title": "  "}, "Enter a title"),
+        ({"hidden_details": "short"}, "Hidden details must be at least 10 characters"),
+        ({"category_id": "99"}, "Choose a category"),
+        ({"category_id": "abc"}, "Choose a category"),
+        ({"location_id": ""}, "Choose a location"),
+        ({"event_date": days_ago(-1)}, "Pick a date within the last 90 days"),
+    ]
+    for changes, message in wrong_fields:
+        form = make_post_form(**changes)
+        expect_error(message, service.create_post, 1, "lost", form)
+    assert service.db.posts == [], "a wrong post was saved"
+
+
+def test_lost_post_limit() -> None:
+    service = PostService(FakePostDatabase())
+    for _ in range(3):
+        service.create_post(1, "lost", make_post_form())
+    message = "You already have 3 open lost posts"
+    expect_error(message, service.create_post, 1, "lost", make_post_form())
+    assert len(service.db.posts) == 3
+
+    # Found posts and other users don't count, and a closed post frees a place
+    service.create_post(1, "found", make_post_form())
+    service.create_post(2, "lost", make_post_form())
+    service.db.get_post(1)["status"] = "resolved"
+    service.create_post(1, "lost", make_post_form())
+
+
+def test_photo_is_blurred() -> None:
+    with tempfile.TemporaryDirectory() as folder:
+        service = make_post_service(folder)
+        exif = Image.Exif()
+        exif[0x010E] = "SECRET-EXIF"
+        photo = make_photo(exif=exif, comment=b"SECRET-COMMENT")
+        original_bytes = photo.read()
+        photo.seek(0)
+
+        post, _ = service.create_post(1, "found", make_post_form(), photo)
+
+        assert post.photo_path.startswith("data/uploads/")
+        assert post.blurred_path.startswith("static/uploads/")
+        clear_name = os.path.splitext(os.path.basename(post.photo_path))[0]
+        assert "wallet" not in clear_name, "the student's file name was kept"
+        assert clear_name not in post.blurred_path, "both photos have the same name"
+
+        with open(os.path.join(folder, post.photo_path), "rb") as clear_file:
+            assert clear_file.read() == original_bytes
+        blurred_file_path = os.path.join(folder, post.blurred_path)
+        with open(blurred_file_path, "rb") as blurred_file:
+            assert b"SECRET" not in blurred_file.read(), "private metadata was kept"
+
+        # A sharp edge jumps from black to white, a blurred one passes through grey
+        with Image.open(blurred_file_path) as blurred:
+            middle = blurred.convert("L").getpixel((blurred.width // 2, 100))
+            assert max(blurred.size) <= 400
+        assert 60 < middle < 200, "the photo isn't blurred"
+
+
+def test_photo_types() -> None:
+    with tempfile.TemporaryDirectory() as folder:
+        service = make_post_service(folder)
+        post, _ = service.create_post(1, "found", make_post_form(), make_photo("PNG"))
+        assert post.photo_path.endswith(".png")
+
+        # The photo is optional: an empty file input has no file name
+        no_photo = FileStorage(stream=BytesIO(), filename="")
+        post, _ = service.create_post(1, "found", make_post_form(), no_photo)
+        assert post.photo_path is None
+        assert post.to_public_dict()["blurred_photo_url"] is None
+
+
+def test_wrong_photos() -> None:
+    with tempfile.TemporaryDirectory() as folder:
+        service = make_post_service(folder)
+        cut_photo = FileStorage(BytesIO(make_photo().read()[:2000]), filename="cut.jpg")
+        # Valid photos with zeros added at the end, so only their size is different
+        photo_bytes = make_photo().read()
+        too_big = FileStorage(
+            BytesIO(photo_bytes.ljust(MAX_PHOTO_BYTES, b"\0")), filename="big.jpg"
+        )
+        wrong_photos = [
+            FileStorage(BytesIO(b"<script>alert(1)</script>"), filename="fake.jpg"),
+            make_photo("GIF"),
+            cut_photo,
+            too_big,
+        ]
+        for photo in wrong_photos:
+            expect_error(
+                "Upload a JPG or PNG photo under 5 MB",
+                service.create_post,
+                1,
+                "found",
+                make_post_form(),
+                photo,
+            )
+
+        # A broken rule must not leave a photo behind either
+        form = make_post_form(event_date=days_ago(-1))
+        message = "Pick a date within the last 90 days"
+        expect_error(message, service.create_post, 1, "found", form, make_photo())
+
+        assert list_saved_photos(folder) == [], "a rejected photo was saved"
+        assert service.db.posts == [], "a post with a wrong photo was saved"
+
+        just_under = FileStorage(
+            BytesIO(photo_bytes.ljust(MAX_PHOTO_BYTES - 1, b"\0")), filename="ok.jpg"
+        )
+        service.create_post(1, "found", make_post_form(), just_under)
+
+
+def test_similar_posts_are_public() -> None:
+    service = PostService(FakePostDatabase())
+    service.create_post(1, "found", make_post_form())
+    post, similar_posts = service.create_post(2, "lost", make_post_form())
+
+    assert post.to_owner_dict()["hidden_details"] == SECRET_TEXT, "details weren't saved"
+    assert len(similar_posts) == 1
+    assert similar_posts[0]["category"] == "Wallet"
+    assert similar_posts[0]["area"] == "Library"
+    assert SECRET_TEXT not in str(similar_posts)
+
+
 # ---- Run the tests ----
 
 TESTS = [
@@ -321,6 +541,12 @@ TESTS = [
     ("Public data has no private fields (R9)", test_public_dict_is_safe),
     ("T4 Too-short request is rejected (R4)", test_request_details),
     ("Handover needs both sides to confirm (R7)", test_handover_confirm),
+    ("Wrong New post forms are rejected (R8)", test_create_post_form),
+    ("4th open lost post is rejected (R11)", test_lost_post_limit),
+    ("Public photo is blurred and has no metadata (R9)", test_photo_is_blurred),
+    ("JPG, PNG and no photo are accepted", test_photo_types),
+    ("Wrong photos are rejected and not saved", test_wrong_photos),
+    ("Similar posts have no hidden details (R9)", test_similar_posts_are_public),
 ]
 
 
