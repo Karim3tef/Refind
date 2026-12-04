@@ -1,4 +1,4 @@
-# /posts/<id>/request, /my/posts/<id>/requests, /my/requests, /handovers/<id>/confirm — Owner: Backend 2
+# /posts/<id>/request, /my/posts/<id>/requests, /my/requests, /requests/<id>/cancel, /handovers/<id>/confirm — Owner: Backend 2
 
 from flask import flash, g, redirect, render_template, request
 from werkzeug.wrappers import Response
@@ -59,3 +59,35 @@ def review_request(post_id: int) -> Response:
     except ValidationError as e:
         flash(str(e), "error")
     return redirect(f"/my/posts/{post_id}/requests")
+
+
+@requests_bp.route("/my/requests")
+def mine() -> str:
+    """Show the requests I sent, with their status and handover."""
+    my_requests = RequestService().my_requests(g.current_user.id)
+    return render_template("requests/mine.html", requests=my_requests)
+
+
+@requests_bp.route("/requests/<int:request_id>/cancel", methods=["POST"])
+def cancel_request(request_id: int) -> Response:
+    """Cancel my own pending request, then come back to My requests."""
+    try:
+        RequestService().cancel_request(request_id, g.current_user.id)
+        flash("Request cancelled", "info")
+    except ValidationError as e:
+        flash(str(e), "error")
+    return redirect("/my/requests")
+
+
+@requests_bp.route("/handovers/<int:handover_id>/confirm", methods=["POST"])
+def confirm_handover(handover_id: int) -> Response:
+    """Confirm my side of the handover. R7: the post is resolved after both sides."""
+    try:
+        both_confirmed = RequestService().confirm_handover(handover_id, g.current_user.id)
+        if both_confirmed:
+            flash("Handover confirmed. The post is resolved", "info")
+        else:
+            flash("Waiting for the other side to confirm", "warning")
+    except ValidationError as e:
+        flash(str(e), "error")
+    return redirect("/my/requests")
