@@ -1,1 +1,135 @@
-{# New post form + up to 5 similar posts of the opposite type — Owner: Frontend 2 #}
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, select, secret_box %}
+
+{% block content %}
+<main class="rf-sheet">
+<div class="rf-card">
+  <form class="rf-form" method="post" enctype="multipart/form-data" id="new-post-form">
+    <h1 class="rf-display rf-h2">New post</h1>
+
+    {# 1. Found / Lost switch #}
+    <input type="hidden" name="type" id="post-type" value="{{ form.type or 'found' }}">
+    <div class="rf-seg" role="group" aria-label="Post type" id="type-switch">
+      <button type="button" data-type="found" aria-pressed="{{ 'true' if (form.type or 'found') == 'found' else 'false' }}">
+        <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-check"/></svg> I found something
+      </button>
+      <button type="button" data-type="lost" aria-pressed="{{ 'true' if form.type == 'lost' else 'false' }}">
+        <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-search"/></svg> I lost something
+      </button>
+    </div>
+    {% if errors.type %}<p class="rf-hint rf-hint--error">{{ errors.type }}</p>{% endif %}
+
+    {# 2. Public half: category, location, title, date, note #}
+    <div class="rf-form-2">
+      {{ select("category", "Category", categories,
+                selected=form.category, error=errors.category,
+                required=True, placeholder="Choose one") }}
+      {{ select("location", "Where", locations,
+                selected=form.location, error=errors.location,
+                required=True, placeholder="Choose one") }}
+    </div>
+
+    {{ field("title", "Title (public)", value=form.title, error=errors.title,
+             required=True, placeholder="Black leather wallet") }}
+
+    {{ field("date", "Date", type="date", value=form.date, error=errors.date,
+             icon="calendar", required=True) }}
+
+    {{ field("public_note", "Public note", type="textarea", value=form.public_note,
+             error=errors.public_note,
+             hint="Safe general description. No names or numbers.") }}
+
+    {# 3. Photo upload with preview #}
+    <div>
+      <label class="rf-drop" for="photo">
+        <span class="rf-icon-btn rf-icon-btn--lime">
+          <svg class="rf-icon" aria-hidden="true"><use href="#i-camera"/></svg>
+        </span>
+        <strong>Add a photo</strong>
+        <span>JPG or PNG. We blur it before anyone else sees it.</span>
+        <input id="photo" name="photo" type="file" accept="image/*" hidden>
+      </label>
+      {% if errors.photo %}<p class="rf-hint rf-hint--error">{{ errors.photo }}</p>{% endif %}
+      <div id="photo-preview" hidden>
+        <div class="rf-preview-pair">
+          <figure><img class="rf-photo" id="preview-clear" alt=""><figcaption>You see</figcaption></figure>
+          <figure><img class="rf-photo rf-photo--blur" id="preview-blur" alt=""><figcaption>Others see</figcaption></figure>
+        </div>
+      </div>
+    </div>
+
+    {# 4. Private half #}
+    {{ secret_box(name="hidden_details", value=form.hidden_details, error=errors.hidden_details,
+                  hint="Only you and admins can read this. It never appears on the public post.") }}
+
+    <button class="rf-btn rf-btn--block" type="submit" id="submit-btn">Post found item</button>
+    </form>
+</div>
+
+{# 5. After saving: up to 5 similar posts of the opposite type #}
+{% if saved is defined and saved %}
+<section class="rf-tile">
+  <div class="rf-card__head">
+    <h2 class="rf-display rf-h3">Similar {{ 'lost' if saved.type == 'found' else 'found' }} posts</h2>
+    <span class="rf-muted">{{ saved.category }} · last 14 days</span>
+  </div>
+
+  {% if similar_posts %}
+    <ul class="rf-list">
+      {% for p in similar_posts[:5] %}
+        <li class="rf-row">
+          <div class="rf-row__thumb">
+            {% if p.photo_url %}
+              <img class="rf-photo rf-photo--blur" src="{{ p.photo_url }}" alt="">
+            {% else %}
+              <svg class="rf-icon" aria-hidden="true"><use href="#i-search"/></svg>
+            {% endif %}
+          </div>
+          <div>
+            <p class="rf-row__title">{{ p.title }}</p>
+            <div class="rf-row__meta">{{ p.location }} · {{ p.date }}</div>
+          </div>
+          <a class="rf-btn rf-btn--sm{% if p.type == 'lost' %} rf-btn--blue{% endif %}" href="/posts/{{ p.id }}">
+            {{ 'I found it' if p.type == 'lost' else 'This is mine' }}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="rf-empty">
+      <strong>No similar posts yet</strong>
+      <p>We'll show them here when someone posts a matching item.</p>
+    </div>
+  {% endif %}
+</section>
+{% endif %}
+</main>
+<script>
+  // Found / Lost switch: update hidden input, pressed state, and button text
+  const sw = document.getElementById('type-switch');
+  const typeInput = document.getElementById('post-type');
+  const submitBtn = document.getElementById('submit-btn');
+  function setType(t){
+    typeInput.value = t;
+    sw.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.type === t)));
+    submitBtn.textContent = t === 'found' ? 'Post found item' : 'Post lost item';
+  }
+  sw.addEventListener('click', e => {
+    const b = e.target.closest('button[data-type]');
+    if (b) setType(b.dataset.type);
+  });
+  setType(typeInput.value);
+
+  // Photo preview: clear copy and blurred copy (what others will see)
+  const photo = document.getElementById('photo');
+  const box = document.getElementById('photo-preview');
+  photo.addEventListener('change', () => {
+    const f = photo.files[0];
+    if (!f) { box.hidden = true; return; }
+    const url = URL.createObjectURL(f);
+    document.getElementById('preview-clear').src = url;
+    document.getElementById('preview-blur').src = url;
+    box.hidden = false;
+  });
+</script>
+{% endblock %}
