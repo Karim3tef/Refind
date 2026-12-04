@@ -9,7 +9,7 @@ from PIL import Image
 
 from data import database
 from logic.exceptions import PermissionDeniedError, ValidationError
-from logic.models import Request
+from logic.models import Handover, Request
 from logic.post_service import MAX_PHOTO_BYTES, PHOTO_MESSAGE, PROJECT_DIR
 
 MAX_REQUESTS_PER_DAY = 3
@@ -117,6 +117,88 @@ class RequestService:
         if post["user_id"] != poster_id:
             raise PermissionDeniedError("Only the poster can review this request")
         return post, self.db.list_requests_for_post(post_id)
+
+    def confirm_handover(self, handover_id: int, user_id: int) -> bool:
+        """R7: confirm my side. Return True only when both sides have confirmed."""
+        handover_row = self.db.get_handover(handover_id)
+        if handover_row is None:
+            raise ValidationError("This handover does not exist")
+
+        request_row = self.db.get_request(handover_row["request_id"])
+        post = self.db.get_post(request_row["post_id"])
+        handover = Handover(
+            request_id=handover_row["request_id"],
+            poster_id=post["user_id"],
+            sender_id=request_row["sender_id"],
+            place=handover_row["place"],
+            meet_time=handover_row["meet_time"],
+            id=handover_id,
+            poster_ok=bool(handover_row["poster_ok"]),
+            sender_ok=bool(handover_row["sender_ok"]),
+        )
+
+        # R7: only the poster or the sender can confirm this handover
+        handover.confirm(user_id)
+        side = "poster" if user_id == handover.poster_id else "sender"
+        self.db.set_handover_ok(handover_id, side)
+
+        # The post stays matched until the other side confirms too
+        if not handover.is_complete():
+            return False
+        self.db.complete_handover(handover_id)
+        self.db.set_post_status(request_row["post_id"], "resolved")
+        return True
+
+    def cancel_request(self, request_id: int, sender_id: int) -> None:
+        """Cancel my own request, while it is still pending."""
+        request_row = self.db.get_request(request_id)
+        if request_row is None:
+            raise ValidationError("This request does not exist")
+        if request_row["sender_id"] != sender_id:
+            raise PermissionDeniedError("Only the sender can cancel this request")
+        if request_row["status"] != "pending":
+            raise ValidationError("Only a pending request can be cancelled")
+        self.db.set_request_status(request_id, "cancelled", "")
+
+    def my_requests(self, sender_id: int) -> list[dict]:
+        """Return the requests I sent, each with its public post and its handover."""
+        categories = self.db.list_categories()
+        locations = self.db.list_locations()
+        my_requests = []
+        for request_row in self.db.list_requests_by_sender(sender_id):
+            post_row = self.db.get_post(request_row["post_id"])
+            # A deleted post leaves the request in the list, without a card
+            if post_row is None:
+                request_row["post"] = None
+            else:
+                request_row["post"] = self._public_post(post_row, categories, locations)
+            request_row["handover"] = self.db.get_handover_by_request(request_row["id"])
+            my_requests.append(request_row)
+        return my_requests
+
+    def _public_post(
+        self, row: dict, categories: list[dict], locations: list[dict]
+    ) -> dict:
+        """R9: only the public fields of a post, never its hidden details."""
+        blurred_photo_url = None
+        if row.get("blurred_path"):
+            blurred_photo_url = "/" + row["blurred_path"]
+        return {
+            "id": row["id"],
+            "type": row["type"],
+            "title": row["title"],
+            "category": self._find_name(categories, row["category_id"]),
+            "area": self._find_name(locations, row["location_id"]),
+            "date": row["event_date"],
+            "status": row["status"],
+            "blurred_photo_url": blurred_photo_url,
+        }
+
+    def _find_name(self, rows: list[dict], row_id: int | None) -> str:
+        for row in rows:
+            if row["id"] == row_id:
+                return row["name"]
+        return ""
 
     def _save_photo(self, photo_file: Any) -> str:
         # One byte past the limit is enough to know the photo is too big
