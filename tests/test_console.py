@@ -14,7 +14,8 @@ from PIL import Image
 from werkzeug.datastructures import FileStorage
 
 from logic.exceptions import ValidationError
-from logic.models import FoundPost, LostPost, Post, User
+from logic.auth_service import AuthService
+from logic.models import FoundPost, Handover, LostPost, Post, Request, User
 from logic.post_service import MAX_PHOTO_BYTES, PostService
 
 # Fixed here, so the tests don't depend on anyone's .env
@@ -38,6 +39,143 @@ def expect_error(message: str, action: Callable, *args: Any, **kwargs: Any) -> N
         assert str(e) == message, f"expected '{message}', got '{e}'"
         return
     raise AssertionError(f"no error, expected '{message}'")
+
+
+# ---- Accounts (BE1-04) ----
+
+class FakeUserDatabase:
+    """Keeps users in a list, with the method names from Docs/contracts.md.
+
+    Only until the real Database is ready (DB-04).
+    """
+
+    def __init__(self) -> None:
+        self.users = []
+
+    def create_user(
+        self,
+        full_name: str,
+        email: str,
+        student_id: str,
+        phone: str | None,
+        password_hash: str,
+    ) -> int:
+        user = {
+            "id": len(self.users) + 1,
+            "full_name": full_name,
+            "email": email,
+            "student_id": student_id,
+            "phone": phone,
+            "password_hash": password_hash,
+            "role": "student",
+            "is_banned": 0,
+        }
+        self.users.append(user)
+        return user["id"]
+
+    def get_user(self, user_id: int) -> dict | None:
+        for user in self.users:
+            if user["id"] == user_id:
+                return user
+        return None
+
+    def get_user_by_email(self, email: str) -> dict | None:
+        for user in self.users:
+            if user["email"] == email:
+                return user
+        return None
+
+    def list_users(self) -> list[dict]:
+        return self.users
+
+
+def register_sara(service: AuthService, **changes: str) -> User:
+    """Register a valid student with some fields changed."""
+    account = {
+        "full_name": "Sara Ali",
+        "email": "sara@uni.edu.eg",
+        "student_id": "20230145",
+        "phone": "01012345678",
+        "password": "password123",
+    }
+    account.update(changes)
+    return service.register(**account)
+
+
+def test_register_email() -> None:
+    service = AuthService(FakeUserDatabase())
+    wrong_emails = [
+        "sara@gmail.com",
+        "sara@notuni.edu.eg",
+        "sara@uni.edu.eg.evil.com",
+        "sara@evil.com@uni.edu.eg",
+        "sa ra@uni.edu.eg",
+        "@uni.edu.eg",
+        "",
+    ]
+    for email in wrong_emails:
+        expect_error("Use your university email", register_sara, service, email=email)
+    assert service.db.users == [], "a wrong email was saved"
+
+
+def test_register_duplicates() -> None:
+    service = AuthService(FakeUserDatabase())
+    register_sara(service)
+    expect_error(
+        "Student ID already registered",
+        register_sara,
+        service,
+        email="omar@uni.edu.eg",
+        student_id=" 20230145 ",
+    )
+    expect_error(
+        "Email already registered",
+        register_sara,
+        service,
+        email="SARA@uni.edu.eg",
+        student_id="20239999",
+    )
+    assert len(service.db.users) == 1
+
+
+def test_register_other_fields() -> None:
+    service = AuthService(FakeUserDatabase())
+    wrong_fields = [
+        ({"full_name": " "}, "Enter your full name"),
+        ({"student_id": " "}, "Enter your student ID"),
+        ({"phone": "123"}, "Phone number must be 11 digits"),
+        ({"phone": "٠١٠١٢٣٤٥٦٧٨"}, "Phone number must be 11 digits"),
+        ({"password": "short"}, "Password must be at least 8 characters"),
+    ]
+    for changes, message in wrong_fields:
+        expect_error(message, register_sara, service, **changes)
+
+    # The phone is optional
+    assert register_sara(service, phone="").phone is None
+
+
+def test_password_and_login() -> None:
+    service = AuthService(FakeUserDatabase())
+    user = register_sara(service)
+    row = service.db.get_user(user.id)
+    assert "password123" not in row["password_hash"], "the password isn't hashed"
+
+    assert service.login(" SARA@uni.edu.eg ", "password123").id == user.id
+    assert not user.is_admin()
+    message = "Wrong email or password"
+    expect_error(message, service.login, "sara@uni.edu.eg", "wrong-password")
+    expect_error(message, service.login, "nobody@uni.edu.eg", "password123")
+
+
+def test_banned_user() -> None:
+    service = AuthService(FakeUserDatabase())
+    user = register_sara(service)
+    assert service.get_current_user(user.id).id == user.id
+
+    service.db.get_user(user.id)["is_banned"] = 1
+    expect_error("This account is banned", service.login, user.email, "password123")
+    assert service.get_current_user(user.id) is None
+    assert service.get_current_user(999) is None
 
 
 # ---- Models (BE1-03) ----
@@ -149,6 +287,28 @@ def test_public_dict_is_safe() -> None:
     assert "blurred_photo_url" not in lost.to_public_dict()
     assert found.request_label() == "This is mine"
     assert lost.request_label() == "I found it"
+
+# ---- Requests (BE2-02) ----
+
+def test_request_details() -> None:
+    message = "Describe the item in more detail (colour + a unique mark)"
+    expect_error(message, Request(post_id=1, sender_id=2, details="black").validate)
+    expect_error(message, Request(post_id=1, sender_id=2, details=None).validate)
+    Request(post_id=1, sender_id=2, details="Black leather wallet, small K scratch").validate()
+
+
+def test_handover_confirm() -> None:
+    handover = Handover(request_id=1, poster_id=10, sender_id=20, place="Library", meet_time="2026-12-05 10:00")
+    assert handover.is_complete() is False
+    handover.confirm(10)
+    assert handover.is_complete() is False
+    handover.confirm(20)
+    assert handover.is_complete() is True
+    expect_error(
+        "Only the poster or the sender can confirm this handover",
+        handover.confirm,
+        99,
+    )
 
 
 # ---- Create post (BE1-05) ----
@@ -367,6 +527,11 @@ def test_similar_posts_are_public() -> None:
 # ---- Run the tests ----
 
 TESTS = [
+    ("Only university emails can register (R10)", test_register_email),
+    ("Student ID and email are unique (R10)", test_register_duplicates),
+    ("Wrong register fields are rejected", test_register_other_fields),
+    ("Password is hashed and login works", test_password_and_login),
+    ("Banned users are logged out", test_banned_user),
     ("Only university emails are valid (R10)", test_user_email),
     ("Wrong user fields are rejected", test_user_fields),
     ("Post is abstract", test_post_is_abstract),
@@ -374,6 +539,8 @@ TESTS = [
     ("T6 Wrong event dates are rejected (R8)", test_event_date),
     ("days_open() counts from the creation day", test_days_open),
     ("Public data has no private fields (R9)", test_public_dict_is_safe),
+    ("T4 Too-short request is rejected (R4)", test_request_details),
+    ("Handover needs both sides to confirm (R7)", test_handover_confirm),
     ("Wrong New post forms are rejected (R8)", test_create_post_form),
     ("4th open lost post is rejected (R11)", test_lost_post_limit),
     ("Public photo is blurred and has no metadata (R9)", test_photo_is_blurred),
