@@ -17,6 +17,7 @@ from logic.exceptions import ValidationError
 from logic.auth_service import AuthService
 from logic.models import FoundPost, Handover, LostPost, Post, Request, User
 from logic.post_service import MAX_PHOTO_BYTES, PostService
+from logic.request_service import RequestService
 
 # Fixed here, so the tests don't depend on anyone's .env
 os.environ["UNIVERSITY_EMAIL_DOMAIN"] = "uni.edu.eg"
@@ -311,6 +312,138 @@ def test_handover_confirm() -> None:
     )
 
 
+# ---- Send request (BE2-03) ----
+
+class FakeRequestDatabase:
+    """Keeps posts and requests in lists, with the method names from Docs/contracts.md.
+
+    Only until the real Database is ready (DB-06).
+    """
+
+    def __init__(self) -> None:
+        self.posts = []
+        self.requests = []
+
+    def add_post(self, user_id: int, status: str = "open") -> int:
+        post = {"id": len(self.posts) + 1, "user_id": user_id, "status": status}
+        self.posts.append(post)
+        return post["id"]
+
+    def get_post(self, post_id: int) -> dict | None:
+        for post in self.posts:
+            if post["id"] == post_id:
+                return post
+        return None
+
+    def request_exists(self, post_id: int, sender_id: int) -> bool:
+        for request in self.requests:
+            if request["post_id"] == post_id and request["sender_id"] == sender_id:
+                return True
+        return False
+
+    def requests_last_24h(self, sender_id: int) -> int:
+        # The real query counts only the last 24 hours (DB-06)
+        count = 0
+        for request in self.requests:
+            if request["sender_id"] == sender_id:
+                count = count + 1
+        return count
+
+    def add_request(
+        self, post_id: int, sender_id: int, details: str, photo_path: str | None
+    ) -> int:
+        request = {
+            "id": len(self.requests) + 1,
+            "post_id": post_id,
+            "sender_id": sender_id,
+            "details": details,
+            "photo_path": photo_path,
+            "status": "pending",
+        }
+        self.requests.append(request)
+        return request["id"]
+
+
+REQUEST_DETAILS = "Black leather wallet, small K scratch on the back"
+
+
+def test_request_on_own_post() -> None:
+    db = FakeRequestDatabase()
+    service = RequestService(db)
+    post_id = db.add_post(user_id=1)
+    expect_error(
+        "You cannot send a request on your own post",
+        service.send_request,
+        post_id,
+        1,
+        REQUEST_DETAILS,
+    )
+    assert db.requests == [], "a request on an own post was saved"
+
+
+def test_duplicate_request() -> None:
+    db = FakeRequestDatabase()
+    service = RequestService(db)
+    post_id = db.add_post(user_id=1)
+    assert service.send_request(post_id, 2, REQUEST_DETAILS) == 1
+    expect_error(
+        "You already sent a request for this post",
+        service.send_request,
+        post_id,
+        2,
+        REQUEST_DETAILS,
+    )
+    assert len(db.requests) == 1, "the duplicate request was saved"
+
+
+def test_fourth_request_in_a_day() -> None:
+    db = FakeRequestDatabase()
+    service = RequestService(db)
+    for _ in range(3):
+        service.send_request(db.add_post(user_id=1), 2, REQUEST_DETAILS)
+
+    message = "Daily request limit reached (3 per day)"
+    fourth_post = db.add_post(user_id=1)
+    expect_error(message, service.send_request, fourth_post, 2, REQUEST_DETAILS)
+    assert len(db.requests) == 3
+
+    # The limit is per student, so another student can still send
+    service.send_request(db.add_post(user_id=1), 3, REQUEST_DETAILS)
+    assert len(db.requests) == 4
+
+
+def test_nothing_saved_when_a_rule_fails() -> None:
+    db = FakeRequestDatabase()
+    service = RequestService(db)
+
+    closed_post = db.add_post(user_id=1, status="matched")
+    expect_error(
+        "This post is no longer open",
+        service.send_request,
+        closed_post,
+        2,
+        REQUEST_DETAILS,
+    )
+    expect_error(
+        "This post is no longer open",
+        service.send_request,
+        99,
+        2,
+        REQUEST_DETAILS,
+    )
+
+    open_post = db.add_post(user_id=1)
+    expect_error(
+        "Describe the item in more detail (colour + a unique mark)",
+        service.send_request,
+        open_post,
+        2,
+        "black",
+    )
+    assert db.requests == [], "a request that broke a rule was saved"
+
+
+
 # ---- Create post (BE1-05) ----
 
 class FakePostDatabase:
@@ -540,6 +673,10 @@ TESTS = [
     ("days_open() counts from the creation day", test_days_open),
     ("Public data has no private fields (R9)", test_public_dict_is_safe),
     ("T4 Too-short request is rejected (R4)", test_request_details),
+    ("T1 Request on your own post is rejected (R1)", test_request_on_own_post),
+    ("T2 Duplicate request is rejected (R2)", test_duplicate_request),
+    ("T5 4th request in a day is rejected (R5)", test_fourth_request_in_a_day),
+    ("Nothing is saved when a send_request rule fails", test_nothing_saved_when_a_rule_fails),
     ("Handover needs both sides to confirm (R7)", test_handover_confirm),
     ("Wrong New post forms are rejected (R8)", test_create_post_form),
     ("4th open lost post is rejected (R11)", test_lost_post_limit),
@@ -568,3 +705,4 @@ def run_tests() -> int:
 if __name__ == "__main__":
     if run_tests() > 0:
         sys.exit(1)
+
