@@ -1,1 +1,105 @@
-{# My posts with status and pending requests — Owner: Frontend 2 #}
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_chip %}
+
+{% block content %}
+<main class="rf-sheet">
+<div class="rf-card">
+  <div class="rf-card__head">
+    <h1 class="rf-display rf-h2">My posts</h1>
+    <a class="rf-btn rf-btn--sm" href="/posts/new">
+      <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-plus"/></svg> New post
+    </a>
+  </div>
+
+  {# Delete confirmation inside the page (no browser alert) #}
+  <div id="delete-confirm" hidden>
+    <div class="rf-scrim">
+      <div class="rf-modal" role="alertdialog" aria-labelledby="del-title" aria-describedby="del-text">
+        <div class="rf-modal__head">
+          <h2 class="rf-display rf-h3" id="del-title">Delete this post?</h2>
+        </div>
+        <p id="del-text">You are about to delete "<strong id="del-name"></strong>". This cannot be undone.</p>
+        <div class="rf-modal__actions">
+          <button type="button" class="rf-btn rf-btn--outline" id="del-cancel">Cancel</button>
+          <form method="post" id="del-form">
+            <button type="submit" class="rf-btn rf-btn--danger">Yes, delete</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if posts %}
+  <div class="rf-table-wrap">
+    <table class="rf-table">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th class="num">Pending</th>
+          <th class="act">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in posts %}
+        {% set closed = p.status in ['resolved', 'expired', 'removed'] %}
+        <tr>
+          <td>
+            <strong>{{ p.title }}</strong><br>
+            <span class="rf-muted">{{ p.area }} · {{ p.date }}</span>
+          </td>
+          <td><span class="rf-type rf-type--{{ p.type }}">{{ p.type|capitalize }}</span></td>
+          <td>{{ status_chip(p.status) }}</td>
+          <td class="num">{{ p.pending_count }}</td>
+          <td class="act">
+            {% if closed %}
+              <span class="rf-muted">Closed</span>
+            {% else %}
+              {% if p.pending_count > 0 %}
+                <a class="rf-btn rf-btn--sm rf-btn--outline" href="/posts/{{ p.id }}/requests">Review</a>
+              {% endif %}
+              <a class="rf-icon-btn rf-icon-btn--sm" href="/posts/{{ p.id }}/edit" aria-label="Edit {{ p.title }}">
+                <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-edit"/></svg>
+              </a>
+              <button type="button" class="rf-icon-btn rf-icon-btn--sm"
+                      data-delete-url="/posts/{{ p.id }}/delete"
+                      data-delete-name="{{ p.title }}"
+                      aria-label="Delete {{ p.title }}">
+                <svg class="rf-icon rf-icon--sm" aria-hidden="true"><use href="#i-trash"/></svg>
+              </button>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="rf-empty">
+    <strong>No posts yet</strong>
+    <p>Post something you found or lost and it will show up here.</p>
+    <a class="rf-btn rf-btn--sm" href="/posts/new">Post an item</a>
+  </div>
+  {% endif %}
+</div>
+</main>
+
+<script>
+  const box = document.getElementById('delete-confirm');
+  const form = document.getElementById('del-form');
+  const name = document.getElementById('del-name');
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-delete-url]');
+    if (b) {
+      form.action = b.dataset.deleteUrl;
+      name.textContent = b.dataset.deleteName;
+      box.hidden = false;
+      box.scrollIntoView({behavior: 'smooth', block: 'center'});
+    }
+  });
+  document.getElementById('del-cancel').addEventListener('click', () => { box.hidden = true; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') box.hidden = true; });
+</script>
+{% endblock %}

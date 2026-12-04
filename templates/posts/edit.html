@@ -1,1 +1,59 @@
-{# Edit post — Owner: Frontend 2 #}
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, select, secret_box %}
+
+{% block content %}
+<main class="rf-sheet">
+<div class="rf-card">
+  <form class="rf-form" method="post" enctype="multipart/form-data">
+    <div class="rf-card__head">
+      <h1 class="rf-display rf-h2">Edit post</h1>
+      <span class="rf-type rf-type--{{ post.type }}">{{ post.type|capitalize }}</span>
+    </div>
+
+    <div class="rf-form-2">
+      {{ select("category", "Category", categories,
+                selected=form.category, error=errors.category, required=True) }}
+      {{ select("area", "Where", locations,
+                selected=form.area, error=errors.area, required=True) }}
+    </div>
+
+    {{ field("title", "Title (public)", value=form.title, error=errors.title, required=True) }}
+
+    {{ field("date", "Date", type="date", value=form.date, error=errors.date,
+             icon="calendar", required=True) }}
+
+    {{ field("public_note", "Public note", type="textarea", value=form.public_note,
+             error=errors.public_note,
+             hint="Safe general description. No names or numbers.") }}
+
+    {# Photo: current one, replaceable #}
+    <div>
+      {% if post.blurred_photo_url %}
+        <div class="rf-preview-pair">
+          {# "You see" needs the clear photo: confirm its field name in Docs/contracts.md #}
+          <figure><img class="rf-photo" src="{{ post.photo_url or post.blurred_photo_url }}" alt=""><figcaption>You see</figcaption></figure>
+          <figure><img class="rf-photo rf-photo--blur" src="{{ post.blurred_photo_url }}" alt=""><figcaption>Others see</figcaption></figure>
+        </div>
+      {% endif %}
+      <label class="rf-drop" for="photo">
+        <span class="rf-icon-btn rf-icon-btn--lime">
+          <svg class="rf-icon" aria-hidden="true"><use href="#i-camera"/></svg>
+        </span>
+        <strong>{{ 'Replace photo' if post.blurred_photo_url else 'Add a photo' }}</strong>
+        <span>Leave empty to keep the current one.</span>
+        <input id="photo" name="photo" type="file" accept="image/*" hidden>
+      </label>
+      {% if errors.photo %}<p class="rf-hint rf-hint--error">{{ errors.photo }}</p>{% endif %}
+    </div>
+
+    {{ secret_box(name="hidden_details", value=form.hidden_details, error=errors.hidden_details,
+                  hint="Only you and admins can read this. It never appears on the public post.") }}
+
+    <div class="rf-modal__actions">
+      <a class="rf-btn rf-btn--outline" href="/posts/mine">Cancel</a>
+      <button class="rf-btn" type="submit">Save changes</button>
+    </div>
+  </form>
+</div>
+</main>
+{% endblock %}
