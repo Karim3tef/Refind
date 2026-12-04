@@ -91,22 +91,88 @@ These are created by `python -m data.seed`.
 
 ## Tests
 
+The console tests check the models and the rules without a browser. They need no database and no `.env`: every check builds a small fake database inside `tests/test_console.py`, so the suite runs before the real `Database` class is merged. The photo checks write into a temporary folder, so nothing is added to the repository.
+
 ```bash
+pip install -r requirements.txt     # once
 python -m tests.test_console
 ```
 
-The 8 console tests run against a fresh temporary database and print PASS or FAIL for each test. Five of them feed bad input and expect a `ValidationError`.
+You get one line per check, then a total:
 
-| #  | Test case | Input | Expected result | Rule |
-|----|-----------|-------|-----------------|------|
-| T1 | Request on own post | User A posts a wallet, then sends a request on it | `ValidationError`: You cannot send a request on your own post | R1 |
-| T2 | Duplicate request | User B sends two requests on the same post | Second request raises `ValidationError` | R2 |
-| T3 | Second approval | Poster approves request B, then request C on the same post | Second approval raises; post status is `matched` | R3 |
-| T4 | Too-short request *(bad input)* | Request text "black" | `ValidationError`: Describe the item in more detail | R4 |
-| T5 | Fourth request in a day *(bad input)* | User B sends 4 requests on 4 posts | 4th request raises `ValidationError` | R5 |
-| T6 | Future date *(bad input)* | Event date = tomorrow | `ValidationError`: Pick a date within the last 90 days | R8 |
-| T7 | Hidden details leak *(bad input)* | User B searches found and lost posts | No result contains hidden details | R9 |
-| T8 | Happy path, lost direction | Owner posts a lost wallet → finder sends "I found it" → owner approves → both confirm | Post is `resolved`; the report counts 1 resolved post | R3, R7 |
+```
+PASS  T1 Request on your own post is rejected (R1)
+PASS  T2 Duplicate request is rejected (R2)
+...
+28 of 28 tests passed
+```
+
+A broken check prints `FAIL` with the reason, and the command exits with code 1, so a red suite blocks the merge.
+
+### The 8 test cases from the guideline
+
+| #  | Test case | Input | Expected result | Rule | Status |
+|----|-----------|-------|-----------------|------|--------|
+| T1 | Request on own post | User A posts a wallet, then sends a request on it | `ValidationError`: You cannot send a request on your own post | R1 | In the suite |
+| T2 | Duplicate request | User B sends two requests on the same post | Second request raises `ValidationError` | R2 | In the suite |
+| T3 | Second approval | Poster approves request B, then request C on the same post | Second approval raises; post status is `matched` | R3 | In the suite |
+| T4 | Too-short request *(bad input)* | Request text "black" | `ValidationError`: Describe the item in more detail | R4 | In the suite |
+| T5 | Fourth request in a day *(bad input)* | User B sends 4 requests on 4 posts | 4th request raises `ValidationError` | R5 | In the suite |
+| T6 | Future date *(bad input)* | Event date = tomorrow | `ValidationError`: Pick a date within the last 90 days | R8 | In the suite |
+| T7 | Hidden details leak *(bad input)* | User B searches found and lost posts | No result contains hidden details | R9 | Public data is checked; the search check comes with BE1-08 |
+| T8 | Happy path, lost direction | Owner posts a lost wallet → finder sends "I found it" → owner approves → both confirm | Post is `resolved`; the report counts 1 resolved post | R3, R7 | Not written yet (BE1-08) |
+
+### What each of the 28 checks does
+
+The first column is exactly the line the suite prints.
+
+**Accounts and login** (5)
+
+| Check | What it checks | Rule |
+|-------|----------------|------|
+| Only university emails can register (R10) | Seven wrong emails (another domain, a look-alike domain, a double @, a space, empty) are rejected and no user is saved | R10 |
+| Student ID and email are unique (R10) | A student ID that only differs by spaces, and an email that only differs by upper case, are both rejected | R10 |
+| Wrong register fields are rejected | Blank name, blank student ID, a 3-digit phone, Arabic-Indic digits and a short password are rejected; the phone stays optional | R10 |
+| Password is hashed and login works | The saved password is a hash, the right password logs in, a wrong one is refused | |
+| Banned users are logged out | A banned account cannot log in and is not kept logged in | |
+
+**Models** (7)
+
+| Check | What it checks | Rule |
+|-------|----------------|------|
+| Only university emails are valid (R10) | `User.validate()` rejects the same wrong email forms | R10 |
+| Wrong user fields are rejected | Missing name or student ID, and a phone that is not 11 digits | |
+| Post is abstract | `Post` cannot be created on its own, only `FoundPost` or `LostPost` | |
+| Wrong post fields are rejected | Empty title, and hidden details shorter than 10 characters | R9 |
+| T6 Wrong event dates are rejected (R8) | Tomorrow, more than 90 days ago, and dates not written as `YYYY-MM-DD` | R8 |
+| days_open() counts from the creation day | The age of a post is counted in UTC days | |
+| Public data has no private fields (R9) | `to_public_dict()` has no hidden details and no clear photo | R9 |
+
+**Requests and handovers** (10)
+
+| Check | What it checks | Rule |
+|-------|----------------|------|
+| T4 Too-short request is rejected (R4) | "black" and a missing text are rejected; a full description passes | R4 |
+| T1 Request on your own post is rejected (R1) | The poster cannot send a request on their own post | R1 |
+| T2 Duplicate request is rejected (R2) | A second request on the same post is refused | R2 |
+| T5 4th request in a day is rejected (R5) | The fourth request in 24 hours is refused | R5 |
+| Nothing is saved when a send_request rule fails | A broken rule leaves no request row and no photo file behind | R1, R2, R4, R5 |
+| T3 Second approval is rejected (R3) | Approving B rejects C and sets the post to `matched`; a second approval raises and creates no second handover | R3 |
+| Only the poster can review a request (R6) | The sender and a third user are both refused | R6 |
+| Reject stores the note | The note is saved and the post stays `open` | |
+| Approve needs a place and a time | A blank place or a blank time is refused and nothing is written | |
+| Handover needs both sides to confirm (R7) | One confirmation is not enough, both together complete it, a third user is refused | R7 |
+
+**Posts and photos** (6)
+
+| Check | What it checks | Rule |
+|-------|----------------|------|
+| Wrong New post forms are rejected (R8) | Missing category, location, title or date | R8 |
+| 4th open lost post is rejected (R11) | A user cannot hold more than 3 open lost posts | R11 |
+| Public photo is blurred and has no metadata (R9) | The public copy is blurred and the photo's metadata is removed | R9 |
+| JPG, PNG and no photo are accepted | Both allowed formats, and a found post with no photo at all | |
+| Wrong photos are rejected and not saved | A wrong file type or a photo over 5 MB is refused and no file is left on disk | |
+| Similar posts have no hidden details (R9) | The similar-posts list is built from public data only | R9 |
 
 ---
 
@@ -158,21 +224,32 @@ The full design is in the [project guideline](Docs/Refind_Project_Guideline.pdf)
 
 ## Business rules
 
-Every rule is enforced in the logic tier. A broken rule raises `ValidationError` (or `PermissionDeniedError`), and the user sees an Error toast unless the table says otherwise.
+Every rule is enforced in the logic tier. A broken rule raises `ValidationError` (or `PermissionDeniedError`, its subclass), and the user sees an Error toast unless the table says otherwise. The messages below are the exact strings the code raises, so each one can be found with a search in `logic/`. The note in brackets on R7 is the toast colour, not part of the message.
 
-| ID  | Rule | Message shown to the user |
-|-----|------|---------------------------|
-| R1  | A user cannot send a request on their own post | You cannot send a request on your own post |
-| R2  | One request per user per post, including after a rejection | You already sent a request for this post |
-| R3  | Only one request per post can be approved. Approving one rejects the other pending requests and sets the post to `matched` | This post already has an approved request |
-| R4  | Request details must be 20+ characters and include a colour and one distinctive detail | Describe the item in more detail (colour + a unique mark) |
-| R5  | A user can send at most 3 requests in 24 hours | Daily request limit reached (3 per day) |
-| R6  | Only the poster can approve or reject requests on their post | Only the poster can review this request |
-| R7  | A post becomes `resolved` only when both poster and requester confirm the handover | Waiting for the other side to confirm *(Warning toast)* |
-| R8  | The date found or lost cannot be in the future or more than 90 days ago | Pick a date within the last 90 days |
-| R9  | Hidden details, clear photos and request photos are visible only to the poster and admins | — *(never shown)* |
-| R10 | Registration needs a university email and a unique student ID | Use your university email / Student ID already registered |
-| R11 | A user can have at most 3 open lost posts at a time | You already have 3 open lost posts |
+| ID  | Rule | Message shown to the user | Enforced in |
+|-----|------|---------------------------|-------------|
+| R1  | A user cannot send a request on their own post | You cannot send a request on your own post | `RequestService.send_request()` |
+| R2  | One request per user per post, including after a rejection | You already sent a request for this post | `RequestService.send_request()`, plus `UNIQUE(post_id, sender_id)` in `data/schema.sql` |
+| R3  | Only one request per post can be approved. Approving one rejects the other pending requests and sets the post to `matched` | This post already has an approved request | `RequestService.review_request()` |
+| R4  | Request details must be 20+ characters and include a colour and one distinctive detail | Describe the item in more detail (colour + a unique mark) | `Request.validate()` |
+| R5  | A user can send at most 3 requests in 24 hours | Daily request limit reached (3 per day) | `RequestService.send_request()` |
+| R6  | Only the poster can approve or reject requests on their post | Only the poster can review this request | `RequestService.review_request()` and `RequestService.requests_for_review()` |
+| R7  | A post becomes `resolved` only when both poster and requester confirm the handover | Waiting for the other side to confirm *(Warning toast)* | `RequestService.confirm_handover()` and `Handover.confirm()` |
+| R8  | The date found or lost cannot be in the future or more than 90 days ago | Pick a date within the last 90 days | `Post.validate()` |
+| R9  | Hidden details, clear photos and request photos are visible only to the poster and admins | — *(never shown)* | `Post.to_public_dict()` and the photo blurring in `PostService` |
+| R10 | Registration needs a university email and a unique student ID | Use your university email / Student ID already registered / Email already registered | `User.validate()` and `AuthService.register()` |
+| R11 | A user can have at most 3 open lost posts at a time | You already have 3 open lost posts | `PostService.create_post()` |
+
+### Other messages a user can see
+
+These are not numbered rules, but they are the rest of what the app says when something goes wrong:
+
+- Sending a request: `This post is no longer open`
+- Reviewing: `This request does not exist`, `This request was already reviewed`, `Enter a meeting place and time`
+- Cancelling: `This request does not exist`, `Only the sender can cancel this request`, `Only a pending request can be cancelled`
+- Handover: `This handover does not exist`, `Only the poster or the sender can confirm this handover`
+- Forms and photos: `Enter your full name`, `Enter your student ID`, `Phone number must be 11 digits`, `Enter a title`, `Hidden details must be at least 10 characters`, `Choose found or lost`, `Choose a category`, `Choose a location`, `Upload a JPG or PNG photo under 5 MB`
+- Accounts and access: `Password must be at least 8 characters`, `Passwords do not match`, `Wrong email or password`, `This account is banned`, `This form has expired. Please try again`, `Please log in first`, `Only admins can open this page`
 
 ---
 
