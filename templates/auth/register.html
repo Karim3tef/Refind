@@ -28,8 +28,9 @@
 {%- endmacro %}
 
 {% block content %}
-  {% set login_url = url_for('auth.login') if 'auth.login' in (request.app.view_functions if request.app is defined else {}) else '/login' %}
-  {% set register_url = url_for('auth.register') if 'auth.register' in (request.app.view_functions if request.app is defined else {}) else '/register' %}
+
+  {% set login_url = '/login' %}
+  {% set register_url = '/register' %}
   {% set errs = errors if (errors is defined and errors) else {} %}
   {% set form_data = form if (form is defined and form) else request.form %}
 
