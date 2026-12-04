@@ -1,1 +1,116 @@
-{# My requests: status, cancel, confirm handover (R7) — Owner: Frontend 1 #}
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_chip %}
+
+{% block title %}My requests — Refind{% endblock %}
+
+{% block content %}
+  <div class="rf-form">
+    <div class="rf-card__head">
+      <h1 class="rf-display rf-h2">My requests</h1>
+      <a class="rf-btn rf-btn--sm rf-btn--outline" href="/browse">Browse posts</a>
+    </div>
+
+    {% if requests %}
+      <section class="rf-card">
+        <div class="rf-table-wrap">
+          <table class="rf-table">
+            <thead>
+              <tr>
+                <th>Post</th>
+                <th>I said</th>
+                <th>Status</th>
+                <th>Sent</th>
+                <th class="act">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for req in requests %}
+                {% set post = req.post %}
+                {% set is_found = (post and post.type == 'found') %}
+                <tr>
+                  <td>
+                    {% if post %}
+                      <a class="rf-link" href="/posts/{{ post.id }}">{{ post.title }}</a>
+                      <div class="rf-muted">{{ post.area }} · {{ post.date }}</div>
+                    {% else %}
+                      <strong>Post #{{ req.post_id }}</strong>
+                    {% endif %}
+                  </td>
+
+                  <td>
+                    <div>
+                      {% if post %}
+                        <span class="rf-type rf-type--{{ 'found' if is_found else 'lost' }}">
+                          {{ 'This is mine' if is_found else 'I found it' }}
+                        </span>
+                      {% endif %}
+                    </div>
+                    {% if req.details %}
+                      <div class="rf-muted">{{ req.details }}</div>
+                    {% endif %}
+                  </td>
+
+                  <td>
+                    {{ status_chip(req.status) }}
+                  </td>
+
+                  <td class="rf-num">
+                    {{ req.created_at or '—' }}
+                  </td>
+
+                  <td class="act">
+                    {% if req.status == 'pending' %}
+                      <form method="post" action="/requests/{{ req.id }}/cancel">
+                        {% if csrf_token is defined %}
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        {% endif %}
+                        <button type="submit" class="rf-btn rf-btn--sm rf-btn--danger">Cancel</button>
+                      </form>
+
+                    {% elif req.status == 'approved' %}
+                      {% if req.handover and req.handover.id %}
+                        <form method="post" action="/handovers/{{ req.handover.id }}/confirm">
+                          {% if csrf_token is defined %}
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                          {% endif %}
+                          <button type="submit" class="rf-btn rf-btn--sm">Confirm handover</button>
+                        </form>
+                        {% if req.handover.place or req.handover.meet_time %}
+                          <div class="rf-muted">
+                            {{ req.handover.place }}{% if req.handover.place and req.handover.meet_time %} · {% endif %}{{ req.handover.meet_time }}
+                          </div>
+                        {% endif %}
+                      {% else %}
+                        <span class="rf-muted">Waiting for handover details</span>
+                      {% endif %}
+
+                    {% elif req.status == 'rejected' %}
+                      {% set note = req.owner_note or req.reject_note or '' %}
+                      {% if note %}
+                        <span class="rf-muted">"{{ note }}"</span>
+                      {% else %}
+                        <span class="rf-muted">Rejected by poster</span>
+                      {% endif %}
+
+                    {% else %}
+                      <span class="rf-muted">Closed</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% else %}
+      <div class="rf-empty">
+        <span class="rf-icon-btn rf-icon-btn--lime">
+          <svg class="rf-icon" aria-hidden="true"><use href="#i-search"/></svg>
+        </span>
+        <strong>No requests yet</strong>
+        <p>Browse found and lost posts on campus and send a request when you recognize an item.</p>
+        <a class="rf-btn rf-btn--sm" href="/browse">Browse items</a>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}
