@@ -39,6 +39,7 @@
   </svg>
 
   <div class="rf rf-stage">
+    <a class="rf-sr-only rf-skip" href="#main-content">Skip to main content</a>
     <header class="rf-header">
       <a class="rf-logo" href="/browse" aria-label="Refind home">
         <b>Re</b><i>find</i>
@@ -134,7 +135,7 @@
       {% endif %}
     {% endwith %}
 
-    <main class="rf-sheet">
+    <main id="main-content" class="rf-sheet">
       {% block content %}{% endblock %}
     </main>
   </div>

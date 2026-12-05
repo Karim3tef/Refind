@@ -18,13 +18,15 @@
 }
 
 /* ---------- Base ---------- */
-html,body{margin:0;padding:0;min-height:100%}
+html,body{margin:0;padding:0;min-height:100%;max-width:100%;overflow-x:hidden;overflow-x:clip}
 .rf-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
-.rf{font-family:var(--font);color:var(--ink);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+.rf-skip:focus-visible{position:fixed;left:14px;top:14px;width:auto;height:auto;clip:auto;z-index:100;padding:10px 16px;border-radius:999px;background:var(--lime);color:var(--ink);font:800 13px var(--font);text-decoration:none}
+.rf{font-family:var(--font);color:var(--ink);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;max-width:100%;overflow-x:hidden;overflow-x:clip}
 .rf *,.rf *::before,.rf *::after{box-sizing:border-box;min-width:0}
 .rf button,.rf input,.rf select,.rf textarea{font-family:inherit}
 .rf :focus-visible{outline:3px solid var(--lime);outline-offset:2px}
-.rf-on-light :focus-visible,.rf-sheet :focus-visible{outline-color:var(--blue)}
+.rf-on-light :focus-visible,.rf-sheet :focus-visible,.rf-lp-body :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.rf-field input:focus-visible,.rf-select select:focus-visible,.rf-textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .rf-icon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rf-icon--sm{width:15px;height:15px}
 .rf-icon--lg{width:24px;height:24px}
@@ -729,6 +731,7 @@ html,body{margin:0;padding:0;min-height:100%}
     padding: 28px 22px;
   }
 }
+
 /* === Mobile 2x2 Grid for Landing Page Cards === */
 @media (max-width: 640px) {
   .rf-lp-body {
@@ -801,5 +804,70 @@ html,body{margin:0;padding:0;min-height:100%}
     justify-content: center;
     padding: 7px 10px;
     font-size: 0.76rem;
+  }
+}
+
+/* === Phone pass (<= 420px: prevent sideways scroll & tighten spacing) === */
+@media (max-width: 420px) {
+  .rf-header {
+    padding: 14px 12px;
+    gap: 10px;
+  }
+  .rf-user {
+    gap: 6px;
+  }
+  .rf-user .rf-btn--sm {
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+  .rf-sheet {
+    padding: 18px 12px 40px;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+  }
+  .rf-card {
+    padding: 16px 14px;
+    border-radius: var(--r-md);
+  }
+  .rf-card__head {
+    gap: 8px;
+  }
+  .rf-seg {
+    max-width: 100%;
+  }
+  .rf-seg button {
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+  .rf-filters {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px;
+  }
+  .rf-empty {
+    padding: 24px 14px;
+  }
+  .rf-empty__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+  }
+  .rf-toast-live {
+    width: calc(100vw - 24px);
+    max-width: 380px;
+  }
+  .rf-lp-hero {
+    padding: 118px 14px 124px;
+  }
+  .rf-lp-search {
+    padding: 5px 5px 5px 12px;
+    gap: 6px;
+  }
+  .rf-lp-search .rf-btn {
+    padding: 8px 14px;
+    font-size: 0.84rem;
+  }
+  .rf-lp-privacy__cards {
+    min-width: 0;
   }
 }
