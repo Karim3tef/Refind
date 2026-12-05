@@ -3,6 +3,9 @@
 {% block title %}Create account · Refind{% endblock %}
 
 {% macro field_input(name, label, type='text', value='', placeholder='', error=None, hint=None, required=True, autocomplete='') -%}
+  {% set described_by = [] %}
+  {% if hint %}{% set _ = described_by.append('hint_' ~ name) %}{% endif %}
+  {% if error %}{% set _ = described_by.append('err_' ~ name) %}{% endif %}
   <div>
     <label class="rf-label" for="id_{{ name }}">
       {{ label }}{% if required %}<span class="rf-req" aria-hidden="true">*</span>{% endif %}
@@ -16,19 +19,20 @@
         placeholder="{{ placeholder }}"
         {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
         {% if required %}required{% endif %}
-        {% if error %}aria-invalid="true" aria-describedby="err_{{ name }}"{% endif %}
+        {% if error %}aria-invalid="true"{% endif %}
+        {% if described_by %}aria-describedby="{{ described_by | join(' ') }}"{% endif %}
       >
     </div>
     {% if error %}
       <p class="rf-hint rf-hint--error" id="err_{{ name }}">{{ error }}</p>
-    {% elif hint %}
-      <p class="rf-hint">{{ hint }}</p>
+    {% endif %}
+    {% if hint %}
+      <p class="rf-hint" id="hint_{{ name }}">{{ hint }}</p>
     {% endif %}
   </div>
 {%- endmacro %}
 
 {% block content %}
-
   {% set login_url = '/login' %}
   {% set register_url = '/register' %}
   {% set errs = errors if (errors is defined and errors) else {} %}
@@ -72,6 +76,7 @@
           value=form_data.get('full_name', ''),
           placeholder='e.g. Kareem Amr',
           error=errs.get('full_name'),
+          hint='Shown to the other student after a match.',
           autocomplete='name'
         ) }}
 
@@ -81,7 +86,8 @@
           type='text',
           value=form_data.get('student_id', ''),
           placeholder='e.g. 20230145',
-          error=errs.get('student_id')
+          error=errs.get('student_id'),
+          hint='Your official campus ID number.'
         ) }}
       </div>
 
@@ -93,6 +99,7 @@
           value=form_data.get('email', ''),
           placeholder='you@student.edu',
           error=errs.get('email'),
+          hint='Used to sign in to your account.',
           autocomplete='email'
         ) }}
 
@@ -127,6 +134,7 @@
           value='',
           placeholder='Re-enter password',
           error=errs.get('confirm_password'),
+          hint='Must match your password above.',
           autocomplete='new-password'
         ) }}
       </div>

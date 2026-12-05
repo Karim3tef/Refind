@@ -2,7 +2,10 @@
 
 {% block title %}Log in · Refind{% endblock %}
 
-{% macro field_input(name, label, type='text', value='', placeholder='', error=None, required=True, autocomplete='') -%}
+{% macro field_input(name, label, type='text', value='', placeholder='', error=None, hint=None, required=True, autocomplete='') -%}
+  {% set described_by = [] %}
+  {% if hint %}{% set _ = described_by.append('hint_' ~ name) %}{% endif %}
+  {% if error %}{% set _ = described_by.append('err_' ~ name) %}{% endif %}
   <div>
     <label class="rf-label" for="id_{{ name }}">
       {{ label }}{% if required %}<span class="rf-req" aria-hidden="true">*</span>{% endif %}
@@ -16,11 +19,15 @@
         placeholder="{{ placeholder }}"
         {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
         {% if required %}required{% endif %}
-        {% if error %}aria-invalid="true" aria-describedby="err_{{ name }}"{% endif %}
+        {% if error %}aria-invalid="true"{% endif %}
+        {% if described_by %}aria-describedby="{{ described_by | join(' ') }}"{% endif %}
       >
     </div>
     {% if error %}
       <p class="rf-hint rf-hint--error" id="err_{{ name }}">{{ error }}</p>
+    {% endif %}
+    {% if hint %}
+      <p class="rf-hint" id="hint_{{ name }}">{{ hint }}</p>
     {% endif %}
   </div>
 {%- endmacro %}
@@ -68,6 +75,7 @@
         value=form_data.get('email', ''),
         placeholder='you@student.edu',
         error=errs.get('email'),
+        hint='Use the university email you registered with.',
         autocomplete='email'
       ) }}
 
@@ -78,6 +86,7 @@
         value='',
         placeholder='Enter your password',
         error=errs.get('password'),
+        hint='Case-sensitive, at least 8 characters.',
         autocomplete='current-password'
       ) }}
 

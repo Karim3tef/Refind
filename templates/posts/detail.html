@@ -116,8 +116,9 @@
               minlength="20"
               required
               data-count
+              aria-describedby="hint_details"
               placeholder="Mention the colour, brand, and a mark only the real owner would know (at least 20 characters)."></textarea>
-            <p class="rf-hint">
+            <p class="rf-hint" id="hint_details">
               <span>Colour + a unique mark (minimum 20 characters)</span>
               <span class="rf-num" data-counter>0 / 20</span>
             </p>
@@ -126,7 +127,7 @@
           {% if not is_found %}
             <div>
               <label class="rf-label" for="photo">Private photo (optional)</label>
-              <label class="rf-drop" for="photo">
+              <label class="rf-drop" for="photo" tabindex="0">
                 <span class="rf-icon-btn rf-icon-btn--lime">
                   <svg class="rf-icon" aria-hidden="true"><use href="#i-camera"/></svg>
                 </span>
@@ -134,6 +135,9 @@
                 <span>JPG or PNG under 5 MB · visible only to the post owner</span>
                 <input id="photo" name="photo" type="file" accept="image/jpeg,image/png" hidden>
               </label>
+              <p class="rf-hint">
+                <span>Helps the owner confirm the item faster (R9).</span>
+              </p>
             </div>
           {% endif %}
 
@@ -146,4 +150,20 @@
       {% endif %}
     </section>
   </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    (function () {
+      var field = document.querySelector('[data-count]');
+      var counter = document.querySelector('[data-counter]');
+      if (!field || !counter) return;
+      function update() {
+        var len = field.value.trim().length;
+        counter.textContent = len + ' / 20';
+      }
+      field.addEventListener('input', update);
+      update();
+    })();
+  </script>
 {% endblock %}

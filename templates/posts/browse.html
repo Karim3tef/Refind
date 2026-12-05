@@ -96,6 +96,13 @@
       </button>
     </form>
 
+    <p class="rf-hint">
+      <span>Showing open {{ active_type }} posts on campus.</span>
+      {% if current_keyword or current_cat or current_loc or current_date %}
+        <a class="rf-link" href="/browse?type={{ active_type }}">Reset filters</a>
+      {% endif %}
+    </p>
+
     {% if display_posts %}
       <div class="rf-post-grid">
         {% for post in display_posts %}
@@ -103,13 +110,25 @@
         {% endfor %}
       </div>
     {% else %}
+      {% set has_filters = (current_keyword or current_cat or current_loc or current_date) %}
       <div class="rf-empty">
         <span class="rf-icon-btn rf-icon-btn--lime">
           <svg class="rf-icon" aria-hidden="true"><use href="#i-search"/></svg>
         </span>
         <strong>No {{ active_type }} posts match</strong>
-        <p>Nothing matches these filters yet. Try clearing your filters or post what you {{ 'found' if active_type == 'found' else 'lost' }}.</p>
-        <a class="rf-btn rf-btn--sm" href="/posts/new">Post {{ active_type }} item</a>
+        <p>
+          {% if has_filters %}
+            Nothing matches these filters right now. Clear your filters to see all {{ active_type }} posts, or report what you {{ 'found' if active_type == 'found' else 'lost' }}.
+          {% else %}
+            There are no open {{ active_type }} posts yet. Be the first to post what you {{ 'found' if active_type == 'found' else 'lost' }}.
+          {% endif %}
+        </p>
+        <div class="rf-empty__actions">
+          {% if has_filters %}
+            <a class="rf-btn rf-btn--sm rf-btn--outline" href="/browse?type={{ active_type }}">Clear filters</a>
+          {% endif %}
+          <a class="rf-btn rf-btn--sm" href="/posts/new">Post {{ active_type }} item</a>
+        </div>
       </div>
     {% endif %}
   </div>

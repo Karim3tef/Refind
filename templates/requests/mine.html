@@ -109,7 +109,10 @@
         </span>
         <strong>No requests yet</strong>
         <p>Browse found and lost posts on campus and send a request when you recognize an item.</p>
-        <a class="rf-btn rf-btn--sm" href="/browse">Browse items</a>
+        <div class="rf-empty__actions">
+          <a class="rf-btn rf-btn--sm" href="/browse?type=found">Browse found items</a>
+          <a class="rf-btn rf-btn--sm rf-btn--outline" href="/browse?type=lost">Browse lost items</a>
+        </div>
       </div>
     {% endif %}
   </div>
