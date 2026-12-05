@@ -45,4 +45,3 @@ class Database:
                 return conn.execute(sql, params).lastrowid
         finally:
             conn.close()
-            
