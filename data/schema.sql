@@ -76,7 +76,6 @@ CREATE TABLE handovers (
     completed_at TEXT
 );
 
-
 -- Seed: fixed categories
 INSERT INTO categories (category_name) VALUES
     ('Wallet'), ('Phone'), ('Keys'), ('ID card'),
@@ -92,4 +91,3 @@ INSERT INTO locations (location_name, building) VALUES
     ('Main gate',   'Main gate'),
     ('Mosque',      'Mosque'),
     ('Sports hall', 'Sports hall');
-----------------------------------------------------------------------------------------------
